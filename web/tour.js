@@ -1,7 +1,7 @@
 /* ===== Tour guiado (0.6): despues del tutorial, resalta donde tocar y que completar primero ===== */
 const PASOS_TOUR = [
-  { ir: "inicio", sel: '#menu .item[data-v="inicio"]', t: "Bienvenido a tu agencia", d: "EnClips es tu agencia de contenido: edita tus videos, arma carruseles, estudia a tu competencia y te dice que funciono. Te muestro por donde empezar (un minuto)." },
-  { ir: "marca", sel: '#menu .item[data-v="marca"]', t: "Paso 1: Tu agencia", d: "Lo PRIMERO. Todo lo que tu agencia necesita saber de vos. Cuanto mas completes aca, mejor salen tus videos, guiones y carruseles." },
+  { ir: "inicio", sel: '#menu .item[data-v="inicio"]', t: "Bienvenido a EnClips", d: "EnClips es el software de Business Boutique para tu marca personal: edita tus videos, arma carruseles, estudia a tu competencia y te dice que funciono. Te muestro por donde empezar (un minuto)." },
+  { ir: "marca", sel: '#menu .item[data-v="marca"]', t: "Paso 1: Mi marca", d: "Lo PRIMERO. Todo lo que EnClips necesita saber de vos y de tu marca. Cuanto mas completes aca, mejor salen tus videos, guiones y carruseles." },
   { ir: "marca", sec: "negocio", sel: '[data-sec="negocio"]', t: "Tu negocio", d: "Contale que vendes, a quien, que le duele a tu cliente y como hablas. Si ya trabajas tu marca con una IA, toca Completar con mi IA y se cargan solas. Son preguntas cortas: nada es obligatorio, pero cada respuesta mejora la edicion." },
   { ir: "marca", sec: "voz", sel: '[data-sec="voz"]', t: "Tu voz y tus videos", d: "Pega tus redes y subi 2 a 5 videos tuyos que te representen. Asi aprende tu ritmo, tus palabras y tu energia." },
   { ir: "marca", sec: "referencias", sel: '[data-sec="referencias"]', t: "Referencias", d: "Videos de otros que te gustan como estan editados (archivo o link de Instagram, TikTok o YouTube). Se usan en todos tus videos." },
@@ -12,7 +12,7 @@ const PASOS_TOUR = [
   { ir: "plan", sel: "#saldo:not(.oculto)", t: "Tus creditos", d: "Siempre los ves aca arriba. Editar un video gasta 1 credito y los cambios despues son gratis. Sacar los clips de un video largo gasta 1 y editarlos todos juntos, 1 mas. Un carrusel, 1. Al lado de cada boton de editar ves una moneda con lo que va a gastar." },
   { ir: "plan", sel: ".caja-creditos", t: "El detalle en Mi plan", d: "Tu plan suma creditos cada mes y cada carga dura 90 dias. Aca ves cuantos te quedan, cuando vencen, que gasta cada cosa y podes cargar mas con un pack." },
   { ir: "carruseles", sel: '#menu .item[data-v="carruseles"]', t: "Carruseles", d: "Contale una idea y sale el carrusel completo, con tu marca, listo para subir." },
-  { ir: "inicio", sel: "#zona", t: "Tu primer video", d: "Cuando tengas tu agencia armada, solta aca un video. Te guia paso a paso: que queres transmitir, tipo de video, nivel de edicion y una referencia." },
+  { ir: "inicio", sel: "#zona", t: "Tu primer video", d: "Cuando tengas tu marca armada, solta aca un video. Te guia paso a paso: que queres transmitir, tipo de video, nivel de edicion y una referencia." },
   { ir: null, sel: "#tema-sel", t: "Claro u oscuro", d: "Elegi como queres ver EnClips. Y si queres repetir este tour, esta en Ajustes. ¡A crear!" },
 ];
 let TOUR = null;
