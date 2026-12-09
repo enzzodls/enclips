@@ -71,7 +71,24 @@ async function instalar(token, avance = () => {}) {
   fs.writeFileSync(path.join(DATOS, "version"), VER);
   avance("Listo", 100);
 }
+// EnClips arranca solo al prender la compu (aprobado por el dueno 2026-12-09): Inicio de Windows o LaunchAgent de Mac
+function registrarInicio() {
+  try {
+    const node = process.execPath, srv = path.join(APP, "servidor-local.js");
+    if (WIN) {
+      const dir = path.join(process.env.APPDATA || "", "Microsoft", "Windows", "Start Menu", "Programs", "Startup");
+      if (!fs.existsSync(dir)) return;
+      const q = (x) => '""' + x + '""';
+      fs.writeFileSync(path.join(dir, "EnClips.vbs"), `Set sh = CreateObject("WScript.Shell")\r\nsh.Environment("PROCESS")("EDITOR_MP_MOTOR") = "${MOTOR}"\r\nsh.CurrentDirectory = "${APP}"\r\nsh.Run "${q(node)} ${q(srv)}", 0, False\r\n`);
+    } else if (MAC) {
+      const dir = path.join(os.homedir(), "Library", "LaunchAgents"); fs.mkdirSync(dir, { recursive: true });
+      const x = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+      fs.writeFileSync(path.join(dir, "com.enclips.motor.plist"), `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>Label</key><string>com.enclips.motor</string><key>ProgramArguments</key><array><string>${x(node)}</string><string>${x(srv)}</string></array><key>WorkingDirectory</key><string>${x(APP)}</string><key>EnvironmentVariables</key><dict><key>EDITOR_MP_MOTOR</key><string>${x(MOTOR)}</string><key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${x(path.dirname(node))}</string></dict><key>RunAtLoad</key><true/><key>StandardOutPath</key><string>${x(LOG)}</string><key>StandardErrorPath</key><string>${x(LOG)}</string></dict></plist>\n`);
+    }
+  } catch (e) { anotar("inicio automatico: " + e.message); }
+}
 function prenderMotor() {
+  registrarInicio();
   const out = fs.openSync(LOG, "a");
   cp.spawn(process.execPath, [path.join(APP, "servidor-local.js")], { cwd: APP, detached: true, stdio: ["ignore", out, out], windowsHide: true, env: { ...process.env, EDITOR_MP_MOTOR: MOTOR } }).unref();
 }
@@ -122,7 +139,7 @@ function servirInstalador() {
 (async () => {
   if (SERVIR) return servirInstalador();
   const viva = await salud();
-  if (viva && viva.version === VER) { abrirWeb(); console.log(viva.modo === "instalador" ? "EnClips espera que entres con tu mail en " + WEB : "EnClips ya esta prendido."); return; }
+  if (viva && viva.version === VER) { if (viva.modo !== "instalador" && instalada() === VER) registrarInicio(); abrirWeb(); console.log(viva.modo === "instalador" ? "EnClips espera que entres con tu mail en " + WEB : "EnClips ya esta prendido."); return; }
   if (viva) { await apagar(); await espera(1500); }
 
   if (instalada() !== VER) {

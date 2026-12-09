@@ -25,11 +25,13 @@
   function avisarMotor(vivo) {
     if (instalando) return;
     let c = document.getElementById("enclips-sin-motor");
-    if (vivo) { if (c) c.remove(); return; }
+    if (vivo) { try { localStorage.setItem("enclips-instalado", "1"); } catch {} if (c) c.remove(); return; }
     if (c || !document.body) return;
     c = document.createElement("div"); c.id = "enclips-sin-motor";
     c.style.cssText = "position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(20,20,22,.82);font:16px/1.5 Inter,system-ui,sans-serif;color:#fff";
-    c.innerHTML = '<div style="max-width:440px;padding:32px;border-radius:18px;background:#1E1E20;text-align:center"><h2 style="margin:0 0 10px;font-size:22px">Prende EnClips en tu compu</h2><p style="margin:0 0 18px;opacity:.8">Abri Claude en tu compu: EnClips se prende solo en unos segundos. Si es la primera vez, instalalo siguiendo la guia.</p><a href="/instalar/" target="_blank" style="color:#7CC4FF">Como instalar EnClips</a></div>';
+    const ya = localStorage.getItem("enclips-instalado") === "1";
+    c.innerHTML = '<div style="max-width:480px;padding:32px;border-radius:18px;background:#1E1E20;text-align:left"><h2 style="margin:0 0 8px;font-size:22px;text-align:center">EnClips esta apagado</h2><p style="margin:0 0 14px;text-align:center;opacity:.75">' + (ya ? "Ya lo tenes instalado: solo hay que prenderlo." : "Si ya lo instalaste, prendelo asi:") + '</p><ol style="margin:0 0 14px;padding-left:20px;line-height:1.7"><li>Abri <b>Claude</b> y entra a la pestana <b>Code</b>.</li><li>Pega este comando y apreta Enter:</li></ol><div style="display:flex;gap:8px;margin:0 0 14px"><code style="flex:1;background:#111;border-radius:10px;padding:10px 12px;font-size:15px">/enclips:abrir</code><button id="enclips-copiar" style="border:0;border-radius:10px;background:#0A84FF;color:#fff;font-weight:600;padding:0 16px;cursor:pointer">Copiar</button></div><p style="margin:0 0 14px;opacity:.75;font-size:14px">Si el navegador te pregunto por la <b>red local</b>, toca Permitir. Si lo bloqueaste: candado a la izquierda de la direccion &gt; Configuracion del sitio &gt; Red local &gt; Permitir, y recarga.</p><p style="margin:0;text-align:center;opacity:.6;font-size:13px">Buscando EnClips... esta pantalla se va sola.</p>' + (ya ? "" : '<p style="margin:10px 0 0;text-align:center"><a href="/instalar/" target="_blank" style="color:#7CC4FF">Nunca lo instalaste? Como instalar EnClips</a></p>') + '</div>';
+    setTimeout(() => { const b = document.getElementById("enclips-copiar"); if (b) b.onclick = () => navigator.clipboard.writeText("/enclips:abrir").then(() => (b.textContent = "Copiado")); }, 0);
     document.body.appendChild(c);
   }
   // archivo arrastrado a la web: se copia al motor y se usa su ruta local (como hacia Electron)
