@@ -1,0 +1,7 @@
+{
+  "name": "enclips",
+  "owner": { "name": "EnClips" },
+  "plugins": [
+    { "name": "enclips", "source": "./enclips", "description": "EnClips: edita tus videos de marca personal en tu compu. La interfaz se abre en el navegador." }
+  ]
+}

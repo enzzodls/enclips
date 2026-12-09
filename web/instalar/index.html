@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Como instalar EnClips</title>
+<link rel="icon" href="/favicon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0A84FF">
+<style>
+:root{--azul:#0A84FF;--tx:#1D1D1F;--gris:#6E6E73;--linea:#E5E5EA;--suave:#F5F5F7;--ok:#30D158;--alerta:#FF9F0A}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.55 Inter,-apple-system,"Segoe UI",system-ui,sans-serif;color:var(--tx);background:#fff}
+.wrap{max-width:860px;margin:0 auto;padding:0 22px}
+header{padding:56px 0 28px;text-align:center}
+header img{width:72px;height:72px;border-radius:18px}
+h1{font-size:40px;line-height:1.1;margin:18px 0 10px;letter-spacing:-.02em}
+h2{font-size:26px;margin:0 0 6px;letter-spacing:-.01em}
+.sub{color:var(--gris);font-size:19px;margin:0 auto;max-width:600px}
+.tiempo{display:inline-block;margin-top:16px;padding:6px 14px;border-radius:99px;background:var(--suave);font-size:14px;color:var(--gris)}
+.antes{background:#FFF8EC;border:1px solid #FFE1A8;border-radius:18px;padding:22px 24px;margin:26px 0}
+.antes h3{margin:0 0 10px;font-size:19px}
+.antes ul{margin:0;padding-left:0;list-style:none}
+.antes li{padding:6px 0 6px 32px;position:relative}
+.antes li:before{content:"";position:absolute;left:4px;top:11px;width:16px;height:16px;border-radius:50%;background:var(--alerta)}
+.paso{display:grid;grid-template-columns:56px 1fr;gap:18px;padding:34px 0;border-top:1px solid var(--linea)}
+.num{width:48px;height:48px;border-radius:50%;background:var(--azul);color:#fff;font-weight:700;font-size:21px;display:flex;align-items:center;justify-content:center}
+.paso p{margin:8px 0}
+.obl{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:#FF453A;border-radius:6px;padding:3px 8px;margin-left:8px;vertical-align:middle}
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--azul);color:#fff;text-decoration:none;font-weight:600;border:0;border-radius:12px;padding:13px 20px;font-size:16px;cursor:pointer}
+.btn.sec{background:var(--suave);color:var(--tx)}
+.copiar{position:relative;background:#1C1C1E;color:#F5F5F7;border-radius:14px;padding:18px 18px 64px;font:14px/1.55 ui-monospace,Consolas,monospace;white-space:pre-wrap;margin:14px 0}
+.copiar .btn{position:absolute;right:14px;bottom:14px;padding:9px 16px;font:600 14px Inter,system-ui,sans-serif}
+.nota{font-size:15px;color:var(--gris)}
+.figura{margin:18px 0 6px;border:1px solid var(--linea);border-radius:16px;overflow:hidden;background:var(--suave)}
+.pie{font-size:13px;color:var(--gris);text-align:center;margin:0 0 6px}
+.so{display:flex;gap:8px;margin:14px 0}
+.so button{border:1px solid var(--linea);background:#fff;border-radius:99px;padding:8px 16px;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+.so button.on{background:var(--tx);color:#fff;border-color:var(--tx)}
+[data-so]{display:none}[data-so].on{display:block}
+.reglas{background:#EEF6FF;border-radius:18px;padding:24px;margin:10px 0 30px}
+.reglas h3{margin:0 0 12px}
+.reglas li{margin:8px 0}
+details{border:1px solid var(--linea);border-radius:14px;padding:14px 18px;margin:10px 0}
+summary{font-weight:600;cursor:pointer}
+footer{padding:40px 0 60px;text-align:center;color:var(--gris);font-size:14px}
+/* ilustraciones */
+.v{font:13px Inter,system-ui,sans-serif;color:#1D1D1F}
+.ven{margin:22px auto;width:92%;max-width:640px;background:#fff;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.12);overflow:hidden}
+.barra{height:34px;background:#ECECEE;display:flex;align-items:center;gap:7px;padding:0 12px}
+.barra i{width:11px;height:11px;border-radius:50%;background:#FF5F57}.barra i+i{background:#FEBC2E}.barra i+i+i{background:#28C840}
+.barra span{margin-left:12px;color:#6E6E73;font-size:12px}
+.pest{display:flex;gap:4px;padding:10px 14px 0}
+.pest b{padding:7px 14px;border-radius:8px 8px 0 0;font-weight:600;color:#6E6E73}
+.pest b.on{background:#F5F5F7;color:#1D1D1F;box-shadow:inset 0 -2px 0 #D97757}
+.cuerpo{background:#F5F5F7;padding:18px;min-height:150px}
+.caja{background:#fff;border:2px solid var(--azul);border-radius:12px;padding:12px 14px;color:#6E6E73;position:relative}
+.caja em{font-style:normal;color:#1D1D1F}
+.flecha{position:absolute;right:-6px;top:-34px;background:var(--azul);color:#fff;font-weight:700;border-radius:8px;padding:4px 10px;font-size:12px}
+.menu{position:relative;height:260px;background:#F5F5F7}
+.menu .lista{position:absolute;right:18px;top:12px;width:280px;background:#fff;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.16);padding:6px 0}
+.menu .lista div{padding:8px 16px;color:#1D1D1F}
+.menu .lista .sel{background:#E8F1FF;font-weight:600}
+.menu .sublista{position:absolute;right:306px;top:118px;width:250px;background:#fff;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.16);padding:6px 0}
+.menu .sublista div{padding:8px 16px}
+.menu .sublista .sel{background:var(--azul);color:#fff;font-weight:600}
+.dlg{width:330px;margin:26px auto;background:#fff;border-radius:12px;box-shadow:0 12px 36px rgba(0,0,0,.18);padding:18px}
+.dlg .bts{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.dlg .bts span{padding:7px 14px;border-radius:8px;border:1px solid #D2D2D7;font-weight:600}
+.dlg .bts span.ok{background:var(--azul);color:#fff;border-color:var(--azul)}
+.escr{height:200px;background:linear-gradient(135deg,#3A7BD5,#00D2FF);position:relative}
+.escr .ico{position:absolute;left:28px;top:24px;text-align:center;color:#fff;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+.escr .ico img{width:54px;height:54px;border-radius:13px;display:block;margin:0 auto 6px;background:#fff}
+.escr .tb{position:absolute;left:0;right:0;bottom:0;height:44px;background:rgba(20,20,22,.75);display:flex;align-items:center;justify-content:center;gap:12px}
+.escr .tb img,.escr .tb i{width:30px;height:30px;border-radius:7px;background:rgba(255,255,255,.25)}
+.escr .tb img{background:#fff;outline:2px solid #fff}
+@media (max-width:640px){h1{font-size:31px}.paso{grid-template-columns:1fr}.menu .sublista{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <img src="/icon-192.png" alt="EnClips">
+  <h1>Instala EnClips en tu compu</h1>
+  <p class="sub">Tus videos se editan en tu propia computadora y los manejas desde una ventana de EnClips, como cualquier app.</p>
+  <span class="tiempo">Unos 15 minutos, una sola vez</span>
+</header>
+
+<div class="antes">
+  <h3>Antes de empezar, necesitas:</h3>
+  <ul>
+    <li><b>Una computadora con Windows 10/11 o una Mac.</b> No funciona en el celular.</li>
+    <li><b>Claude con un plan pago (Pro o Max).</b> EnClips usa tu Claude para editar. Con el plan gratis no anda.</li>
+    <li><b>Google Chrome, Edge o Brave.</b> Safari no sirve.</li>
+    <li><b>Unos 10 GB libres en el disco</b> y buena conexion a internet la primera vez.</li>
+  </ul>
+</div>
+
+<section class="paso">
+  <div class="num">1</div>
+  <div>
+    <h2>Descarga Claude para tu compu</h2>
+    <p>Bajalo de la pagina oficial, instalalo y entra con tu cuenta (la que tiene el plan pago).</p>
+    <p><a class="btn" href="https://claude.ai/download" target="_blank" rel="noopener">Descargar Claude</a></p>
+    <p class="nota">Si ya lo tenes instalado, solo fijate que este actualizado y que entraste con tu cuenta.</p>
+  </div>
+</section>
+
+<section class="paso">
+  <div class="num">2</div>
+  <div>
+    <h2>Pega este mensaje en Claude</h2>
+    <p>Abri Claude, toca la pestana <b>Code</b> (arriba), elegi cualquier carpeta (por ejemplo, Documentos) y pega este mensaje. Claude instala todo solo.</p>
+    <div class="figura"><div class="ven v">
+      <div class="barra"><i></i><i></i><i></i><span>Claude</span></div>
+      <div class="pest"><b>Chat</b><b>Cowork</b><b class="on">Code</b></div>
+      <div class="cuerpo"><div style="height:40px"></div><div class="caja"><span class="flecha">Pega aca</span><em>Instala EnClips en esta compu...</em></div></div>
+    </div></div>
+    <p class="pie">La pestana Code de Claude, con el mensaje pegado.</p>
+    <div class="copiar" id="mensaje">Instala EnClips en esta computadora. Hacelo todo vos, sin pedirme comandos:
+1. Si el comando "node" no existe, instala Node.js LTS (Windows: winget install -e --id OpenJS.NodeJS.LTS --accept-package-agreements --accept-source-agreements; Mac: brew install node; si en Mac falta Homebrew, instalalo primero).
+2. Si el comando "claude" no existe en la terminal, instala Claude Code (Windows: irm https://claude.ai/install.ps1 | iex; Mac: curl -fsSL https://claude.ai/install.sh | bash).
+3. Corre: claude plugin marketplace add enzzodls/enclips
+4. Corre: claude plugin install enclips@enclips --scope user
+5. En mi archivo ~/.claude/settings.json, sin borrar nada de lo que ya tiene, agrega en "extraKnownMarketplaces" la entrada "enclips" con "source": {"source": "github", "repo": "enzzodls/enclips"} y "autoUpdate": true, para que EnClips se actualice solo.
+6. Corre el archivo scripts/prender.js del plugin enclips que se acaba de instalar, con node y el argumento --abrir, y espera a que termine (la primera vez tarda unos minutos).
+7. Cuando termine, decime en una sola linea si quedo listo.<button class="btn" data-copiar="mensaje">Copiar mensaje</button></div>
+    <p class="nota">Si Claude te pide permiso para correr comandos, toca <b>Permitir</b>. Si te pregunta algo, responde que si.</p>
+  </div>
+</section>
+
+<section class="paso">
+  <div class="num">3</div>
+  <div>
+    <h2>Abri EnClips y dale permiso</h2>
+    <p>Cuando Claude termine, se abre EnClips en tu navegador. Si no se abre solo, toca este boton:</p>
+    <p><a class="btn" href="/" target="_blank">Abrir EnClips</a></p>
+    <p>La primera vez, el navegador te pregunta si EnClips puede <b>conectarse a dispositivos de tu red local</b>. Toca <b>Permitir</b>: asi la pagina habla con EnClips en tu compu. Tus videos nunca se suben a internet.</p>
+    <div class="figura"><div class="dlg v"><b>enclips-web.vercel.app quiere</b><p style="margin:8px 0 0">Buscar y conectarse a cualquier dispositivo de tu red local</p><div class="bts"><span>Bloquear</span><span class="ok">Permitir</span></div></div></div>
+    <p class="pie">Toca Permitir. Si tocaste Bloquear, mira "Problemas comunes" al final.</p>
+  </div>
+</section>
+
+<section class="paso">
+  <div class="num">4</div>
+  <div>
+    <h2>Instala EnClips como app <span class="obl">Obligatorio</span></h2>
+    <p>Asi EnClips queda con su propio icono en el escritorio y se abre en su ventana, como cualquier programa. Con EnClips abierto en el navegador:</p>
+    <div class="so"><button class="on" data-ver="chrome">Chrome</button><button data-ver="edge">Edge</button><button data-ver="brave">Brave</button></div>
+    <div data-so="chrome" class="on">
+      <p>Toca los <b>tres puntos ⋮</b> (arriba a la derecha) &rarr; <b>Transmitir, guardar y compartir</b> &rarr; <b>Instalar pagina como app...</b> &rarr; <b>Instalar</b>.</p>
+      <div class="figura"><div class="menu v"><div class="lista"><div>Nueva pestana</div><div>Nueva ventana</div><div>Historial</div><div>Descargas</div><div class="sel">Transmitir, guardar y compartir &rsaquo;</div><div>Configuracion</div></div><div class="sublista"><div>Transmitir...</div><div>Guardar pagina como...</div><div class="sel">Instalar pagina como app...</div><div>Crear codigo QR</div></div></div></div>
+    </div>
+    <div data-so="edge"><p>Toca los <b>tres puntos ···</b> &rarr; <b>Aplicaciones</b> &rarr; <b>Instalar este sitio como aplicacion</b> &rarr; <b>Instalar</b>.</p></div>
+    <div data-so="brave"><p>Toca el <b>menu ☰</b> &rarr; <b>Guardar y compartir</b> &rarr; <b>Instalar pagina como app...</b> &rarr; <b>Instalar</b>.</p></div>
+    <p class="nota">Tambien puede aparecer un iconito de instalar a la derecha de la barra de direcciones: sirve igual. Si te pregunta, marca "Crear acceso directo en el escritorio".</p>
+    <p><b>Despues, anclala:</b></p>
+    <ul>
+      <li><b>Windows:</b> con EnClips abierto, clic derecho en su icono de la barra de tareas &rarr; <b>Anclar a la barra de tareas</b>.</li>
+      <li><b>Mac:</b> clic derecho en su icono del Dock &rarr; <b>Opciones</b> &rarr; <b>Mantener en el Dock</b>.</li>
+    </ul>
+    <div class="figura"><div class="escr v"><div class="ico"><img src="/icon-192.png" alt="">EnClips</div><div class="tb"><i></i><i></i><img src="/icon-192.png" alt=""><i></i></div></div></div>
+    <p class="pie">EnClips en el escritorio y anclado en la barra de tareas.</p>
+    <p class="nota">Desde ahora abri EnClips siempre desde ese icono. Podes cerrar la pestana del navegador.</p>
+  </div>
+</section>
+
+<section class="paso">
+  <div class="num">5</div>
+  <div>
+    <h2>Segui el tutorial de EnClips</h2>
+    <p>Al abrir EnClips por primera vez te guia paso a paso: tu cuenta (con el mismo mail con el que pagaste), instalar lo que falte en tu compu, conectar con Claude, tu marca y tu primer video.</p>
+  </div>
+</section>
+
+<div class="reglas">
+  <h3>Para usar EnClips todos los dias</h3>
+  <ol>
+    <li><b>Primero abri Claude</b> y deja la app abierta (podes minimizarla). Claude es el que prende EnClips en tu compu.</li>
+    <li><b>Despues abri EnClips</b> desde su icono.</li>
+    <li>Tu plan de Claude tiene que estar <b>pago y al dia</b>: EnClips usa tu Claude para editar.</li>
+    <li>No apagues la compu mientras un video se edita.</li>
+  </ol>
+  <p class="nota">EnClips se actualiza solo: cada vez que abris Claude, baja la version nueva si hay una.</p>
+</div>
+
+<h2>Problemas comunes</h2>
+<details><summary>Me aparece "Prende EnClips en tu compu"</summary><p>Claude esta cerrado o todavia esta arrancando. Abri Claude, espera unos 20 segundos y recarga EnClips. Si sigue igual, en la pestana Code de Claude escribi: <b>/enclips:abrir</b></p></details>
+<details><summary>Toque "Bloquear" en el permiso de red local</summary><p>Toca el candado (o el icono de ajustes) a la izquierda de la direccion &rarr; <b>Configuracion del sitio</b> &rarr; <b>Red local</b> (o "Dispositivos de la red local") &rarr; <b>Permitir</b>. Despues recarga la pagina.</p></details>
+<details><summary>No me aparece la opcion de instalar como app</summary><p>Actualiza tu navegador a la ultima version y fijate de estar en la pagina de EnClips (no en esta guia). En Safari no existe: usa Chrome, Edge o Brave.</p></details>
+<details><summary>Claude dice que no pudo instalar algo</summary><p>Copia lo que te dijo y mandalo al soporte. Muchas veces se arregla cerrando Claude, abriendolo de nuevo y pegando otra vez el mensaje del paso 2.</p></details>
+<details><summary>Tengo el plan gratis de Claude</summary><p>EnClips necesita un plan pago (Pro o Max) porque usa tu Claude para editar cada video. Lo contratas en claude.ai &rarr; Configuracion &rarr; Plan.</p></details>
+
+<footer>EnClips · Tus videos se editan en tu compu, nunca se suben a internet.</footer>
+</div>
+<script>
+document.querySelectorAll("[data-copiar]").forEach(function(b){b.onclick=function(){var el=document.getElementById(b.dataset.copiar).cloneNode(true);el.querySelector("button").remove();navigator.clipboard.writeText(el.textContent.trim()).then(function(){b.textContent="Copiado";setTimeout(function(){b.textContent="Copiar mensaje"},2000)})}});
+document.querySelectorAll("[data-ver]").forEach(function(b){b.onclick=function(){document.querySelectorAll("[data-ver]").forEach(function(x){x.classList.toggle("on",x===b)});document.querySelectorAll("[data-so]").forEach(function(x){x.classList.toggle("on",x.dataset.so===b.dataset.ver)})}});
+var ua=navigator.userAgent;if(/Edg\//.test(ua))document.querySelector('[data-ver="edge"]').click();else if(navigator.brave)document.querySelector('[data-ver="brave"]').click();
+</script>
+</body>
+</html>

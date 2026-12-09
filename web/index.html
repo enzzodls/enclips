@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es"><head><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0A84FF"><link rel="icon" href="/favicon.png"><script src="api-web.js"></script><meta charset="utf-8"><title>EnClips</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' http://127.0.0.1:47821; img-src 'self' file: http://127.0.0.1:47821 data: https://i.ytimg.com https://*.cdninstagram.com https://*.fbcdn.net https://*.tiktokcdn.com https://*.tiktokcdn-us.com https://*.tiktokcdn-eu.com; connect-src 'self' file: http://127.0.0.1:47821; media-src 'self' file: http://127.0.0.1:47821; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="vision.css"><script src="vision.js"></script></head>
+<body>
+<div id="app">
+  <aside id="lateral">
+    <div class="logo"><img src="logo-icono.png" class="logo-ic" alt=""><span>En<span class="logo-ac">Clips</span></span><button id="campana" title="Novedades"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><i class="oculto"></i></button></div>
+    <button id="saldo" class="oculto" title="Tus creditos"></button>
+    <nav id="menu"></nav>
+    <div id="pie-plan"></div>
+  </aside>
+  <main id="contenido"></main>
+</div>
+<div id="tutorial" class="oculto"></div>
+<div id="aviso" class="oculto"></div>
+<script src="app.js"></script>
+<script src="asistente.js"></script>
+<script src="agencia.js"></script>
+<script src="carruseles.js"></script>
+<script src="tour.js"></script>
+<button id="ia-boton" title="IA de EnClips"><img src="logo-icono.png" alt="IA de EnClips"></button>
+<div id="ia-panel" class="oculto"><div class="ia-p-cab"><img src="logo-icono.png" alt=""><div><b>IA de EnClips</b><span>Te ayudo con lo que necesites de la app</span></div><button id="ia-cerrar" title="Cerrar">&times;</button></div><div id="ia-msgs"></div><form id="ia-form"><input id="ia-texto" placeholder="Escribi tu pregunta..." autocomplete="off"><button class="b">Enviar</button></form></div>
+</body></html>

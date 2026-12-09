@@ -1,0 +1,216 @@
+/* ===== EnClips 1.0 "Nativo": superficies opacas estilo macOS (sin vidrio), claro y oscuro =====
+   Capa visual encima de app.css. Reglas: nada de backdrop-filter ni animaciones infinitas (cuestan cuadros),
+   una sola tipografia del sistema, un solo acento, bordes de 1px finos, radios 10/14, movimiento corto (120-200 ms). */
+html[data-tema]{
+  --radio:14px;--radio-chico:10px;
+  --fuente:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif;
+  --fuente-titulo:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable Display","Segoe UI",Inter,system-ui,sans-serif;
+  --curva:cubic-bezier(.25,.1,.25,1);
+}
+html[data-tema="oscuro"]{
+  --fondo:#1E1E1E;--lat:#262626;--vidrio:#2A2A2A;--vidrio-2:#2C2C2E;--vidrio-3:#3A3A3C;
+  --borde:rgba(255,255,255,.09);--borde-luz:rgba(255,255,255,.14);--texto:#F5F5F7;--suave:rgba(235,235,245,.6);
+  --crema:#0A84FF;--crema-tx:#FFFFFF;--acento:#0A84FF;--boton:#0A84FF;--ink:#FFFFFF;--tarjeta:#2C2C2E;
+  --sel:rgba(255,255,255,.1);--sombra:0 8px 28px rgba(0,0,0,.45);--sombra-s:0 1px 2px rgba(0,0,0,.3);--rojo:#FF453A;--verde:#30D158;
+}
+html[data-tema="claro"]{
+  --fondo:#FFFFFF;--lat:#F2F2F4;--vidrio:#FFFFFF;--vidrio-2:#F5F5F7;--vidrio-3:#E8E8ED;
+  --borde:rgba(0,0,0,.09);--borde-luz:rgba(0,0,0,.14);--texto:#1D1D1F;--suave:rgba(60,60,67,.62);
+  --crema:#007AFF;--crema-tx:#FFFFFF;--acento:#007AFF;--boton:#007AFF;--ink:#FFFFFF;--tarjeta:#FFFFFF;
+  --sel:rgba(0,0,0,.07);--sombra:0 10px 32px rgba(0,0,0,.14);--sombra-s:0 1px 2px rgba(0,0,0,.06);--rojo:#FF3B30;--verde:#34C759;
+}
+html[data-tema],html[data-tema] body{background:var(--fondo);color:var(--texto);font:14px/1.45 var(--fuente);letter-spacing:-.006em;-webkit-font-smoothing:antialiased}
+/* rendimiento: fuera vidrio y fondos desenfocados en TODA la app (el desenfoque se recalculaba en cada cuadro) */
+html[data-tema] *,html[data-tema] *::before,html[data-tema] *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html[data-tema] body::before{display:none!important}
+html[data-tema] h1,html[data-tema] h2,html[data-tema] h3,html[data-tema] .logo{font-family:var(--fuente-titulo);letter-spacing:-.018em}
+html[data-tema] h1{font-size:28px;font-weight:700;line-height:1.15;margin:0 0 6px}
+html[data-tema] h2{font-size:19px;font-weight:600}html[data-tema] h3{font-size:16px;font-weight:600}
+html[data-tema] .sub{color:var(--suave)}
+::selection{background:color-mix(in srgb,var(--acento) 30%,transparent)}
+html[data-tema] button,html[data-tema] a,html[data-tema] .item{transition:background-color .15s var(--curva),color .15s var(--curva),border-color .15s var(--curva),box-shadow .15s var(--curva),opacity .15s var(--curva)}
+html[data-tema] :focus-visible{outline:3px solid color-mix(in srgb,var(--acento) 45%,transparent)!important;outline-offset:1px}
+/* cambio de pestana: aparece en 160 ms, solo opacidad (lo mas barato para la placa) */
+#contenido.entra{animation:entra .16s var(--curva,ease) both}@keyframes entra{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#contenido.entra{animation:none}html[data-tema] *{transition:none!important}}
+/* listas largas: lo que no se ve no se dibuja */
+.est2,.vid-tarj,.cola-it{content-visibility:auto;contain-intrinsic-size:auto 320px}
+
+/* --- estructura: barra lateral flotante + contenido en un gran panel de vidrio --- */
+html[data-tema] #app{padding:0;gap:0;height:100vh}
+html[data-tema] #lateral{width:232px;border:0;border-right:1px solid var(--borde);border-radius:0;background:var(--lat);box-shadow:none;padding:16px 10px}
+html[data-tema] #contenido{border:0;border-radius:0;background:var(--fondo);box-shadow:none;padding:28px 36px 56px}
+html[data-tema] .logo{font-weight:700}html[data-tema] .logo-ac{color:var(--texto)!important;opacity:.55}
+html[data-tema] .item{border-radius:8px;padding:7px 10px;color:var(--texto);font-weight:500;font-size:13.5px}
+html[data-tema] .item:hover{background:var(--sel);color:var(--texto)}
+html[data-tema] .item.activo{background:var(--sel);color:var(--texto);box-shadow:none;font-weight:600}html[data-tema] .item.activo svg,html[data-tema] .item.activo .ic{color:var(--acento)}
+html[data-tema] .item.activo .etq{border-color:var(--borde);color:var(--suave)}
+html[data-tema] .etq{border-color:var(--borde);color:var(--suave)}
+html[data-tema] #pie-plan{border-radius:12px;background:var(--vidrio-2);border:1px solid var(--borde);backdrop-filter:none}
+html[data-tema] #pie-plan b{color:var(--texto)}
+
+/* --- tarjetas, zonas y paneles: vidrio con borde de luz --- */
+html[data-tema] .tarjeta,html[data-tema] .zona,html[data-tema] .plan,html[data-tema] .call,html[data-tema] .as-q,html[data-tema] .cola-it,html[data-tema] .as-op,html[data-tema] .as-nivel,html[data-tema] .est2,html[data-tema] .as-stats div,html[data-tema] .as-texto{
+  background:var(--tarjeta);border:1px solid var(--borde);border-radius:var(--radio);box-shadow:var(--sombra-s)}
+html[data-tema] .zona{border-style:dashed;border-width:1.5px}
+html[data-tema] .zona.sobre,html[data-tema] .as-zona.sobre{background:var(--vidrio-3);border-color:var(--acento)}
+
+/* --- botones: principal en pildora crema (oscuro) o negra (claro); secundario de vidrio --- */
+html[data-tema] button.b,html[data-tema] a.b{background:var(--boton);color:var(--ink);border-radius:10px;padding:9px 18px;font:600 14px var(--fuente);box-shadow:var(--sombra-s);border:0}
+html[data-tema] button.b:hover{filter:brightness(1.08);transform:none}html[data-tema] button.b:active{filter:brightness(.92)}
+html[data-tema] button.b:disabled{background:var(--vidrio-2);color:var(--suave);box-shadow:none}
+html[data-tema] button.s{background:var(--vidrio-2);border:1px solid var(--borde);color:var(--texto);border-radius:10px;font:500 14px var(--fuente)}
+html[data-tema] button.s:hover{background:var(--vidrio-3);color:var(--texto);border-color:var(--borde-luz)}
+html[data-tema] input,html[data-tema] select,html[data-tema] textarea,html[data-tema] textarea.notas{background:var(--vidrio-2);border:1px solid var(--borde);color:var(--texto);border-radius:9px;font-family:var(--fuente)}
+html[data-tema] input:focus,html[data-tema] select:focus,html[data-tema] textarea:focus{outline:2px solid var(--acento);outline-offset:1px}
+html[data-tema] .chip{background:var(--vidrio-2);border:1px solid var(--borde);color:var(--texto)}
+html[data-tema] .chip.act,html[data-tema] .as-q .chip.act{background:var(--crema);color:var(--crema-tx);border-color:transparent}
+html[data-tema] .pill{background:var(--vidrio-3);border:1px solid var(--borde);color:var(--texto);border-radius:999px}
+html[data-tema] .barra{background:var(--vidrio-3);height:6px;border-radius:99px}html[data-tema] .barra i{background:var(--acento)}
+html[data-tema] .spin{border-color:var(--borde);border-top-color:var(--texto)}
+html[data-tema] #aviso{background:var(--vidrio);border:1px solid var(--borde);border-radius:12px;color:var(--texto);box-shadow:var(--sombra)}
+
+/* --- asistente a pantalla completa: panel de vidrio flotando sobre la habitacion --- */
+html[data-tema] #asis{background:transparent;padding:18px;gap:14px}
+html[data-tema] #asis::before{content:"";position:fixed;inset:0;z-index:-1;background:inherit}
+html[data-tema] .as-top,html[data-tema] .as-pie{background:var(--vidrio);border:1px solid var(--borde);border-radius:999px;backdrop-filter:blur(40px) saturate(160%);box-shadow:var(--sombra)}
+html[data-tema] .as-cuerpo{background:var(--vidrio);border:1px solid var(--borde);border-radius:16px;backdrop-filter:blur(44px) saturate(160%);box-shadow:var(--sombra);margin:0}
+html[data-tema] .as-p{border-radius:999px}html[data-tema] .as-p.c{background:var(--crema);color:var(--crema-tx)}html[data-tema] .as-p.c i{background:var(--crema-tx);color:var(--crema)}
+html[data-tema] .as-p.h i{background:var(--verde);color:#fff}
+html[data-tema] .as-op.act,html[data-tema] .as-nivel.act{border-color:var(--crema);box-shadow:0 0 0 3px var(--crema),0 18px 40px rgba(0,0,0,.2)}
+html[data-tema] .as-x,html[data-tema] .cola-x{border-radius:50%;background:var(--vidrio-2)}
+
+/* --- objetos 3D: los emojis de Apple grandes con sombra flotan en las tarjetas --- */
+.obj3d{display:inline-block}
+
+/* --- selector de tema (pildora Claro / Oscuro) --- */
+.tema-sel{display:flex;gap:2px;padding:2px;border-radius:9px;background:var(--vidrio-2,rgba(255,255,255,.08));border:1px solid var(--borde,rgba(255,255,255,.14));margin:0 4px}
+.tema-sel button{flex:1;border:0;border-radius:7px;padding:5px 8px;background:none;color:var(--suave);font:500 13px var(--fuente,Inter);cursor:pointer;display:flex;gap:6px;align-items:center;justify-content:center}
+.tema-sel button.act{background:var(--tarjeta);color:var(--texto);box-shadow:var(--sombra-s)}
+html[data-tema] ::-webkit-scrollbar{width:8px;height:8px}html[data-tema] ::-webkit-scrollbar-thumb{background:var(--borde);border-radius:9px}html[data-tema] ::-webkit-scrollbar-track{background:transparent}
+/* --- bienvenida (tutorial) con el mismo vidrio --- */
+html[data-tema] #tutorial{background:transparent;backdrop-filter:none;padding:18px;gap:18px}
+html[data-tema] #tutorial::before{content:"";position:fixed;inset:-10%;z-index:-1;background:inherit}
+html[data-tema] .tl{width:270px;border:1px solid var(--borde);border-radius:var(--radio);background:var(--vidrio);backdrop-filter:blur(40px) saturate(160%);box-shadow:var(--sombra)}
+html[data-tema] #tutorial .tc{border:1px solid var(--borde);border-radius:16px;background:var(--vidrio);backdrop-filter:blur(44px) saturate(160%);box-shadow:var(--sombra)}
+html[data-tema] .tl .p{border-radius:999px;color:var(--suave)}html[data-tema] .tl .p.act{background:var(--crema);color:var(--crema-tx)}
+html[data-tema] .tl .p.act .n{border-color:rgba(0,0,0,.2)}html[data-tema] .tl .p.hecho .n{background:var(--verde);border-color:var(--verde);color:#fff}
+html[data-tema] .beta-aviso{background:var(--vidrio-2);border:1px solid var(--borde);border-radius:12px;color:var(--texto)}
+html[data-tema="claro"] #tutorial,html[data-tema="claro"] #app{color:var(--texto)}
+html[data-tema] .punto{background:var(--texto);box-shadow:none}
+/* --- titulos sin degradado violeta, etiquetas y ventanas emergentes de vidrio --- */
+html[data-tema] h1{background:none;-webkit-background-clip:initial;background-clip:initial;color:var(--texto)}
+html[data-tema] .pasoetq{color:var(--texto);border-color:var(--borde);background:var(--vidrio-2);border-radius:999px}
+html[data-tema] .mm-fondo,html[data-tema] .calif-fondo{background:rgba(0,0,0,.32)}
+html[data-tema] .mm-caja,html[data-tema] .mv-caja,html[data-tema] .calif-caja,html[data-tema] .lb-in{background:var(--vidrio);border:1px solid var(--borde);border-radius:16px;backdrop-filter:blur(50px) saturate(170%);-webkit-backdrop-filter:blur(50px) saturate(170%);box-shadow:var(--sombra);color:var(--texto)}
+html[data-tema] .mm-caja *,html[data-tema] .mv-caja *{border-color:var(--borde)}
+html[data-tema] .mm-caja [class*="nov"],html[data-tema] .mm-caja .tarjeta{background:var(--vidrio-2)}
+html[data-tema] #ia-boton{background:var(--vidrio);border:1px solid var(--borde);backdrop-filter:blur(30px);box-shadow:var(--sombra)}
+html[data-tema] #ia-panel{background:var(--vidrio);border:1px solid var(--borde);border-radius:16px;backdrop-filter:blur(50px) saturate(170%);box-shadow:var(--sombra);color:var(--texto)}
+html[data-tema] .pest-ini button{border-radius:12px;background:var(--vidrio-2);border:1px solid var(--borde);color:var(--texto)}
+html[data-tema] .pest-ini button.act{background:var(--tarjeta);color:var(--texto);border-color:var(--acento);box-shadow:0 0 0 1px var(--acento)}
+html[data-tema] .pest-ini button span{color:inherit;opacity:.6}
+html[data-tema] .lightbox{background:rgba(20,18,16,.4);backdrop-filter:blur(20px)}
+/* --- tarjetas de "Mis videos" --- */
+html[data-tema] .vid-tarj{background:var(--vidrio-2);border:1px solid var(--borde);border-radius:12px;box-shadow:var(--sombra-s)}
+html[data-tema] .vid-cuerpo b{color:var(--texto)}html[data-tema] .vid-cuerpo span,html[data-tema] .vid-cuerpo .sub{color:var(--suave)}
+/* --- resumen del Inicio: numeros grandes + objetos 3D (como un panel de visionOS) --- */
+.resumen{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:0 0 22px}
+.res-it{position:relative;overflow:hidden;padding:18px 20px;border-radius:var(--radio,24px);background:var(--vidrio-2);border:1px solid var(--borde);box-shadow:var(--sombra-s);min-height:96px}
+.res-it span{display:block;font-size:13px;color:var(--suave);font-weight:500}
+.res-it b{display:block;font:700 34px/1.05 var(--fuente,Inter);letter-spacing:-.03em;margin-top:8px;color:var(--texto)}
+.res-it b sup{font-size:18px;font-weight:500;margin-left:3px;opacity:.7}
+.res-it img{position:absolute;right:14px;top:14px;width:30px;height:30px;opacity:.9}
+.pest-ini .obj3d{width:30px;height:30px;display:block;margin-bottom:8px}
+html[data-tema] .pest-ini button img:not(.obj3d){display:none}
+/* --- Tu agencia --- */
+.agc-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.agc-tabs button{display:flex;align-items:center;gap:8px;padding:9px 16px 9px 10px;border-radius:999px;border:1px solid var(--borde);background:var(--vidrio-2);color:var(--texto);font:500 14px var(--fuente,Inter);cursor:pointer}
+.agc-tabs button img{width:26px;height:26px}.agc-tabs button.act{background:var(--crema);color:var(--crema-tx);border-color:transparent;box-shadow:0 8px 22px rgba(0,0,0,.16)}
+.agc-preg{display:grid;grid-template-columns:1fr 1fr;gap:12px}.agc-preg .preg{display:flex;flex-direction:column;gap:6px}.agc-preg textarea{width:100%}
+.agc-links{display:grid;grid-template-columns:1fr 1fr;gap:12px}.agc-links label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--suave)}
+.agc-manual{line-height:1.6;max-height:60vh;overflow:auto;padding-right:6px}.agc-manual h1{font-size:24px}.agc-manual h2{font-size:17px;margin:16px 0 6px}
+@media (max-width:1000px){.agc-preg,.agc-links{grid-template-columns:1fr}}
+.agc-subs{display:flex;gap:2px;padding:2px;border-radius:9px;background:var(--vidrio-2);border:1px solid var(--borde);width:max-content;margin-bottom:16px}
+.agc-subs button{border:0;border-radius:7px;padding:6px 14px;background:none;color:var(--suave);font:500 14px var(--fuente,Inter);cursor:pointer}
+.agc-subs button.act{background:var(--tarjeta);color:var(--texto);box-shadow:var(--sombra-s)}
+.agc-red h1{font-size:28px}
+.car-slides{display:flex;gap:10px;overflow-x:auto;margin-top:12px;padding-bottom:6px}.car-slides img{height:260px;aspect-ratio:4/5;object-fit:cover;border-radius:18px;border:1px solid var(--borde);box-shadow:0 12px 26px rgba(0,0,0,.18)}
+
+
+.comp-it{display:grid;grid-template-columns:1.2fr 1.3fr 1fr 1fr 1.1fr 1.3fr 38px;gap:8px;margin-bottom:8px;align-items:center}.comp-it input,.comp-it select{min-width:0}
+@media (max-width:1100px){.comp-it{grid-template-columns:1fr 1fr}}
+html[data-tema] .tab{border-radius:999px;background:var(--vidrio-2);border:1px solid var(--borde);color:var(--texto)}
+html[data-tema] .tab.act{background:var(--crema);color:var(--crema-tx);border-color:transparent}
+
+/* --- tour guiado --- */
+#tour{position:fixed;inset:0;z-index:1200;pointer-events:none}
+.tour-hueco{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.45),0 0 0 2px var(--acento,#007AFF);transition:all .35s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.tour-carta{position:fixed;width:360px;padding:18px 20px;border-radius:14px;background:var(--vidrio,rgba(40,40,40,.7));border:1px solid var(--borde,rgba(255,255,255,.2));backdrop-filter:blur(40px) saturate(170%);-webkit-backdrop-filter:blur(40px) saturate(170%);box-shadow:var(--sombra,0 30px 80px rgba(0,0,0,.4));color:var(--texto,#fff);pointer-events:auto;transition:all .35s cubic-bezier(.2,.8,.2,1)}
+.tour-carta h3{margin:4px 0 6px;font-size:19px}.tour-carta p{margin:0;color:var(--suave);line-height:1.5;font-size:14.5px}
+.tour-n{font-size:12px;color:var(--suave);font-weight:600}
+.tour-puntos{display:flex;gap:5px;margin-top:14px}.tour-puntos i{width:7px;height:7px;border-radius:50%;background:var(--borde)}.tour-puntos i.act{width:20px;border-radius:99px;background:var(--texto)}.tour-puntos i.h{background:var(--suave)}
+/* rendimiento (0.7.1): el asistente tapa toda la pantalla y tiene videos que se mueven; el desenfoque gigante se recalculaba
+   en cada cuadro y la pantalla se tildaba. Fondo solido del mismo tono, sin backdrop-filter. */
+html[data-tema] .as-cuerpo,html[data-tema] .as-top,html[data-tema] .as-pie{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:color-mix(in srgb,var(--fondo) 88%,#7a7672)}
+html[data-tema="claro"] .as-cuerpo,html[data-tema="claro"] .as-top,html[data-tema="claro"] .as-pie{background:color-mix(in srgb,var(--fondo) 70%,#fff)}
+.as-costo{display:inline-flex;align-items:center;gap:4px;margin-left:10px;font-weight:600;white-space:nowrap}
+
+#saldo{display:flex;align-items:center;gap:6px;width:calc(100% - 20px);margin:4px 10px 10px;padding:9px 12px;border-radius:14px;border:1px solid var(--borde);background:var(--vidrio-2);color:var(--texto);font:500 13.5px var(--fuente,inherit);cursor:pointer;text-align:left}
+#saldo b{font-size:15px}#saldo span{margin-left:auto;font-size:12px;opacity:.7}#saldo.poco{border-color:#f5a524}#saldo.poco span{color:#f5a524;opacity:1}#saldo.oculto{display:none}
+.caja-creditos .cred-num{display:flex;align-items:baseline;gap:10px;margin:6px 0 2px}.caja-creditos .cred-num b{font-size:40px;line-height:1}
+.cred-tabla{width:100%;border-collapse:collapse;font-size:13.5px}.cred-tabla td{padding:7px 4px;border-top:1px solid var(--borde)}
+
+.agc-miclaude{display:flex;align-items:center;gap:14px;justify-content:space-between;margin:10px 0 14px;padding:14px 16px;border:1px solid var(--borde);border-radius:18px;background:var(--vidrio-2)}
+.agc-miclaude div{display:flex;flex-direction:column;gap:3px}.agc-miclaude span{font-size:13px;opacity:.75}
+.agc-mc-pasos{display:flex;flex-direction:column;gap:12px;margin:0 0 16px}.agc-mc-paso{display:flex;gap:12px;align-items:flex-start}.agc-mc-paso>div{flex:1;display:flex;flex-direction:column;gap:3px}.agc-mc-paso span:not(.num){font-size:13px;opacity:.75}
+.agc-mc-paso .num{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--vidrio-3);font-weight:700}
+
+/* 1.0: sin brillos desenfocados detras de los titulos */
+html[data-tema] .hero-glow{display:none}
+/* 1.0: tarjetas de estilos sobrias (borde fino, seleccion con el acento, sin saltar al pasar el mouse) */
+html[data-tema] .est2{background:var(--tarjeta);border:1px solid var(--borde);border-radius:14px;box-shadow:var(--sombra-s);padding:8px 8px 12px}
+html[data-tema] .est2:hover{transform:none;border-color:var(--borde-luz);box-shadow:var(--sombra)}
+html[data-tema] .est2.viral .marco{box-shadow:none}
+html[data-tema] .est2.sel,html[data-tema] .est-reco.sel{border-color:var(--acento)!important;box-shadow:0 0 0 2px var(--acento)!important}
+html[data-tema] .est2 .marco{border-radius:10px;overflow:hidden}
+html[data-tema] .chip{border-radius:8px;padding:5px 12px}
+html[data-tema] .chip.act{background:var(--acento);color:#fff;border-color:transparent}
+/* 1.0: boton trabajando: el texto se apaga y aparece un indicador chico (respuesta inmediata al clic) */
+button.ocupado,a.b.ocupado{position:relative;pointer-events:none;color:transparent!important}
+button.ocupado *,a.b.ocupado *{visibility:hidden}
+button.ocupado::after,a.b.ocupado::after{content:'';position:absolute;inset:0;margin:auto;width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-color:color-mix(in srgb,var(--texto,#888) 25%,transparent);border-top-color:var(--texto,#888);animation:g .7s linear infinite}
+button.b.ocupado::after{border-color:rgba(255,255,255,.35);border-top-color:#fff}
+html.trabajando{cursor:progress}
+button:active:not(:disabled){transform:scale(.98)}
+/* 1.0: barra lateral como en macOS: titulos de grupo chicos y grises, iconos en el color del acento */
+html[data-tema] .menu-t{font-size:11px;letter-spacing:0;text-transform:none;font-weight:600;color:var(--suave);opacity:1;margin:16px 10px 4px}
+html[data-tema] .item{display:flex;align-items:center;gap:9px;width:100%;text-align:left}
+html[data-tema] .item .ic{flex:none;color:var(--acento);opacity:.9}
+html[data-tema] .item .item-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-tema] .item.bloq .ic{color:var(--suave)}
+html[data-tema] #pie-plan{box-shadow:none;background:transparent;border:0;border-top:1px solid var(--borde);border-radius:0;padding:12px 10px 4px;font-size:12.5px;color:var(--suave)}
+html[data-tema] #saldo{background:var(--tarjeta);border-radius:10px;box-shadow:var(--sombra-s)}
+#tour .tour-hueco{box-shadow:0 0 0 9999px rgba(0,0,0,.42),0 0 0 2px var(--acento,#007AFF)!important}
+/* 1.0: el paso a paso es una hoja solida (como una ventana de Mac): barra arriba y abajo con linea fina, sin huecos */
+html[data-tema] #asis{background:var(--fondo)!important;padding:0!important;gap:0!important}
+html[data-tema] #asis::before{display:none}
+html[data-tema] .as-top,html[data-tema] .as-pie{background:var(--lat)!important;border:0!important;border-radius:0!important;box-shadow:none!important;margin:0!important}
+html[data-tema] .as-top{border-bottom:1px solid var(--borde)!important}
+html[data-tema] .as-pie{border-top:1px solid var(--borde)!important}
+html[data-tema] .as-cuerpo{background:var(--fondo)!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+html[data-tema] .as-p{border-radius:8px}
+html[data-tema] .as-p.c{background:var(--acento);color:#fff}html[data-tema] .as-p.c i{background:#fff;color:var(--acento)}
+html[data-tema] .as-op.act,html[data-tema] .as-nivel.act{border-color:var(--acento);box-shadow:0 0 0 2px var(--acento)}
+html[data-tema] .as-x{background:var(--vidrio-3)}
+/* 1.0: barra de titulo integrada. Se arrastra la ventana desde arriba; los botones del sistema quedan a la derecha (Windows) o a la izquierda (Mac) */
+html[data-tema] .logo{-webkit-app-region:drag}
+html[data-tema] .logo button,html[data-tema] .logo a{-webkit-app-region:no-drag}
+body::after{content:'';position:fixed;top:0;left:232px;right:0;height:22px;-webkit-app-region:drag;z-index:5;pointer-events:none}
+html[data-so=win32] body::after{right:140px}
+html[data-so=darwin] #lateral{padding-top:46px!important}
+html[data-tema] .as-top{-webkit-app-region:drag;min-height:52px}
+html[data-tema] .as-top button,html[data-tema] .as-top a,html[data-tema] .as-top .as-p{-webkit-app-region:no-drag}
+html[data-so=win32] .as-top{padding-right:150px!important}
+html[data-so=darwin] .as-top{padding-left:86px!important}
+html[data-so=win32] #contenido{padding-top:40px}
