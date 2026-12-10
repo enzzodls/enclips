@@ -20,7 +20,11 @@ let VER = PLUGIN_VER || (() => { try { return fs.readFileSync(path.join(DATOS, "
 const mayor = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 const ultimaPublicada = () => new Promise((ok) => { const r = https.get("https://raw.githubusercontent.com/enzzodls/enclips/main/enclips/.claude-plugin/plugin.json?t=" + Date.now(), { timeout: 5000, headers: { "Cache-Control": "no-cache" } }, (s) => { let b = ""; s.on("data", (d) => (b += d)); s.on("end", () => { try { ok(JSON.parse(b).version); } catch { ok(null); } }); }); r.on("error", () => ok(null)); r.on("timeout", () => { r.destroy(); ok(null); }); });
 function actualizarPlugin() { // en segundo plano: que el plugin tambien quede en la version nueva (si no se puede, el motor igual se actualiza)
-  try { const c = "claude plugin marketplace update enclips && claude plugin update enclips@enclips"; cp.spawn(WIN ? "cmd" : "sh", WIN ? ["/c", c] : ["-c", c], { detached: true, stdio: "ignore", windowsHide: true }).unref(); } catch {}
+  try { const c = "claude plugin marketplace update enclips && claude plugin update enclips@enclips";
+    if (WIN) { // invisible (dueno 2026-12-10): en Windows una consola detached se ve; wscript la corre con la ventana oculta (0)
+      const vbs = path.join(DATOS, "actualizar.vbs"); fs.writeFileSync(vbs, `CreateObject("WScript.Shell").Run "cmd /c ${c}", 0, False\r\n`);
+      cp.spawn("wscript.exe", [vbs], { detached: true, stdio: "ignore", windowsHide: true }).unref();
+    } else cp.spawn("sh", ["-c", c + " >/dev/null 2>&1"], { detached: true, stdio: "ignore" }).unref(); } catch {}
 }
 // copia estable del arranque: la usa el inicio automatico de la compu (la carpeta del plugin cambia con cada version)
 try { if (path.resolve(__filename) !== path.resolve(path.join(DATOS, "prender.js"))) fs.copyFileSync(__filename, path.join(DATOS, "prender.js")); } catch {}
