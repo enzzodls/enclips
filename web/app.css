@@ -400,10 +400,12 @@ button.b.grande{padding:13px 24px;font-size:16px}
 #lateral{position:relative;transition:width .2s}
 #plegar{position:absolute;top:18px;right:-13px;z-index:5;width:26px;height:26px;border-radius:50%;border:1px solid var(--borde);background:#15151D;color:var(--texto);cursor:pointer;font-size:15px;line-height:1;display:grid;place-items:center}
 #plegar:hover{background:rgba(134,68,244,.35)}
-#lateral.compacto{width:168px;padding-left:8px;padding-right:8px;gap:10px}
-#lateral.compacto .etq-plan,#lateral.compacto #pie-plan,#lateral.compacto .logo-x,#lateral.compacto .logo-bb{display:none}
-#lateral.compacto .logo{transform:scale(.85);transform-origin:left center}
-#lateral.compacto .item{justify-content:flex-start;gap:8px;padding:6px 8px;font-size:12.5px}
-#lateral.compacto .item svg{width:16px;height:16px}
-#lateral.compacto .menu-t{font-size:9.5px;margin:8px 8px 2px}
-#lateral.compacto #saldo{margin:2px 0 6px;padding:6px 8px;font-size:12px}
+#lateral.compacto{width:64px;padding-left:8px;padding-right:8px;gap:12px;overflow:visible}
+#lateral.compacto .item-n,#lateral.compacto .etq-plan,#lateral.compacto .menu-t,#lateral.compacto #pie-plan,#lateral.compacto .logo>span,#lateral.compacto .logo-x,#lateral.compacto .logo-bb,#lateral.compacto #saldo>*:not(svg),#lateral.compacto .tn{display:none}
+#lateral.compacto .logo{justify-content:center;padding:0;flex-direction:column;gap:8px}
+#lateral.compacto .item{justify-content:center;padding:10px 0}
+#lateral.compacto .item svg{width:20px;height:20px}
+#lateral.compacto #menu{gap:2px}
+#lateral.compacto #saldo{width:100%;margin:0;justify-content:center;padding:8px 0;font-size:0}
+#lateral.compacto #tema-sel{flex-direction:column;gap:4px}
+#lateral.compacto #tema-sel button{padding:6px 0}

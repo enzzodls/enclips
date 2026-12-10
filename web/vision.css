@@ -214,3 +214,4 @@ html[data-tema] .as-top button,html[data-tema] .as-top a,html[data-tema] .as-top
 html[data-so=win32] .as-top{padding-right:150px!important}
 html[data-so=darwin] .as-top{padding-left:86px!important}
 html[data-so=win32] #contenido{padding-top:40px}
+html[data-tema] #lateral.compacto{width:64px;padding:16px 8px}
