@@ -195,7 +195,7 @@ const FORMATOS_AS = [
 const NIVELES_AS = [
   ["basico", "Basico", "Limpio y prolijo", "Sin pausas ni muletillas, subtitulos claros y zooms suaves. Ideal para podcast, entrevistas largas y clips.", "~3 min"],
   ["intermedio", "Intermedio", "Dinamico", "Suma palabras clave grandes, iconos, contadores, transiciones y efectos de sonido. El clasico reel que retiene.", "~6 min"],
-  ["avanzado", "Avanzado", "Nivel agencia", "Texto DETRAS de vos, fuego y luces, golpes de zoom, remolinos y musica. Para el video que tiene que explotar.", "~20 min"],
+  ["avanzado", "Avanzado", "Nivel agencia", "Texto DETRAS de vos, fuego y luces, golpes de zoom y musica. Lo edita Claude Opus en esfuerzo alto (high): piensa mas cada decision. Para el video que tiene que explotar.", "~25 min"],
 ];
 function pasoEstiloAs() {
   const marcas = S.marcas || [{ id: "principal", nombre: "Mi marca" }], refs = AS.d.referencias || [], primeras = (AS.d.ediciones || 0) < 3;
