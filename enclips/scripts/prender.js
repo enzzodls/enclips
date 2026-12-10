@@ -13,8 +13,17 @@ const DATOS = process.env.ENCLIPS_PLUGIN_DATA || process.env.CLAUDE_PLUGIN_DATA 
 const APP = path.join(DATOS, "app"), MOTOR = path.join(DATOS, "motor"), LOG = path.join(DATOS, "motor.log");
 const CUENTA = path.join(process.env.EDITOR_MP_DATA || path.join(process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming"), "EnClips"), "cuenta.json"); // la misma de la app
 const WIN = process.platform === "win32", MAC = process.platform === "darwin";
-const VER = JSON.parse(fs.readFileSync(path.join(RAIZ, ".claude-plugin", "plugin.json"), "utf8")).version;
 fs.mkdirSync(DATOS, { recursive: true });
+// 0.13.1 (dueno, 2026-12-10): la actualizacion es SIEMPRE automatica para todos. VER = la mas nueva entre el plugin y la publicada en GitHub.
+const PJ = path.join(RAIZ, ".claude-plugin", "plugin.json"), PLUGIN_VER = (() => { try { return JSON.parse(fs.readFileSync(PJ, "utf8")).version; } catch { return ""; } })();
+let VER = PLUGIN_VER || (() => { try { return fs.readFileSync(path.join(DATOS, "version"), "utf8").trim(); } catch { return "0.0.0"; } })();
+const mayor = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+const ultimaPublicada = () => new Promise((ok) => { const r = https.get("https://raw.githubusercontent.com/enzzodls/enclips/main/enclips/.claude-plugin/plugin.json?t=" + Date.now(), { timeout: 5000, headers: { "Cache-Control": "no-cache" } }, (s) => { let b = ""; s.on("data", (d) => (b += d)); s.on("end", () => { try { ok(JSON.parse(b).version); } catch { ok(null); } }); }); r.on("error", () => ok(null)); r.on("timeout", () => { r.destroy(); ok(null); }); });
+function actualizarPlugin() { // en segundo plano: que el plugin tambien quede en la version nueva (si no se puede, el motor igual se actualiza)
+  try { const c = "claude plugin marketplace update enclips && claude plugin update enclips@enclips"; cp.spawn(WIN ? "cmd" : "sh", WIN ? ["/c", c] : ["-c", c], { detached: true, stdio: "ignore", windowsHide: true }).unref(); } catch {}
+}
+// copia estable del arranque: la usa el inicio automatico de la compu (la carpeta del plugin cambia con cada version)
+try { if (path.resolve(__filename) !== path.resolve(path.join(DATOS, "prender.js"))) fs.copyFileSync(__filename, path.join(DATOS, "prender.js")); } catch {}
 const anotar = (m) => { try { fs.appendFileSync(LOG, new Date().toISOString() + " " + m + "\n"); } catch {} };
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const leerJson = (f) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return null; } };
@@ -79,11 +88,11 @@ function registrarInicio() {
       const dir = path.join(process.env.APPDATA || "", "Microsoft", "Windows", "Start Menu", "Programs", "Startup");
       if (!fs.existsSync(dir)) return;
       const q = (x) => '""' + x + '""';
-      fs.writeFileSync(path.join(dir, "EnClips.vbs"), `Set sh = CreateObject("WScript.Shell")\r\nsh.Environment("PROCESS")("EDITOR_MP_MOTOR") = "${MOTOR}"\r\nsh.CurrentDirectory = "${APP}"\r\nsh.Run "${q(node)} ${q(srv)}", 0, False\r\n`);
+      fs.writeFileSync(path.join(dir, "EnClips.vbs"), `Set sh = CreateObject("WScript.Shell")\r\nsh.Environment("PROCESS")("EDITOR_MP_MOTOR") = "${MOTOR}"\r\nsh.Environment("PROCESS")("ENCLIPS_PLUGIN_DATA") = "${DATOS}"\r\nsh.CurrentDirectory = "${APP}"\r\nsh.Run "${q(node)} ${q(path.join(DATOS, "prender.js"))}", 0, False\r\n`);
     } else if (MAC) {
       const dir = path.join(os.homedir(), "Library", "LaunchAgents"); fs.mkdirSync(dir, { recursive: true });
       const x = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
-      fs.writeFileSync(path.join(dir, "com.enclips.motor.plist"), `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>Label</key><string>com.enclips.motor</string><key>ProgramArguments</key><array><string>${x(node)}</string><string>${x(srv)}</string></array><key>WorkingDirectory</key><string>${x(APP)}</string><key>EnvironmentVariables</key><dict><key>EDITOR_MP_MOTOR</key><string>${x(MOTOR)}</string><key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${x(path.dirname(node))}</string></dict><key>RunAtLoad</key><true/><key>StandardOutPath</key><string>${x(LOG)}</string><key>StandardErrorPath</key><string>${x(LOG)}</string></dict></plist>\n`);
+      fs.writeFileSync(path.join(dir, "com.enclips.motor.plist"), `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>Label</key><string>com.enclips.motor</string><key>ProgramArguments</key><array><string>${x(node)}</string><string>${x(path.join(DATOS, "prender.js"))}</string></array><key>WorkingDirectory</key><string>${x(APP)}</string><key>EnvironmentVariables</key><dict><key>ENCLIPS_PLUGIN_DATA</key><string>${x(DATOS)}</string><key>EDITOR_MP_MOTOR</key><string>${x(MOTOR)}</string><key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:${x(path.dirname(node))}</string></dict><key>RunAtLoad</key><true/><key>StandardOutPath</key><string>${x(LOG)}</string><key>StandardErrorPath</key><string>${x(LOG)}</string></dict></plist>\n`);
     }
   } catch (e) { anotar("inicio automatico: " + e.message); }
 }
@@ -138,6 +147,9 @@ function servirInstalador() {
 
 (async () => {
   if (SERVIR) return servirInstalador();
+  const pub = await ultimaPublicada();
+  if (pub && mayor(pub, VER)) { anotar("version nueva publicada " + pub + " (tenia " + VER + "): se actualiza sola"); VER = pub; }
+  if (pub && PLUGIN_VER && mayor(pub, PLUGIN_VER)) actualizarPlugin();
   const viva = await salud();
   if (viva && viva.version === VER) { if (viva.modo !== "instalador" && instalada() === VER) registrarInicio(); abrirWeb(); console.log(viva.modo === "instalador" ? "EnClips espera que entres con tu mail en " + WEB : "EnClips ya esta prendido."); return; }
   if (viva) { await apagar(); await espera(1500); }
