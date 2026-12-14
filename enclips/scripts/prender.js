@@ -68,15 +68,18 @@ async function instalar(token, avance = () => {}) {
   const zip = path.join(os.tmpdir(), `enclips-${VER}-${crypto.randomBytes(3).toString("hex")}.zip`);
   await bajar(r.url, zip, (f) => avance("Bajando EnClips", 5 + Math.round(f * 60)));
   avance("Descomprimiendo", 68);
-  const tmp = path.join(DATOS, "app-nueva"); fs.rmSync(tmp, { recursive: true, force: true }); fs.mkdirSync(tmp, { recursive: true });
-  const t = cp.spawnSync(WIN ? path.join(process.env.SystemRoot || "C:\Windows", "System32", "tar.exe") : "tar", ["-x", "-f", zip, "-C", tmp], { encoding: "utf8", windowsHide: true }); fs.rmSync(zip, { force: true });
+  // carpeta temporal unica por intento: una corrida anterior cortada (o dos a la vez) dejaba "app-nueva" trabada (ENOTEMPTY en Mac)
+  const borrar = (p) => { try { fs.rmSync(p, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (e) { anotar("no pude borrar " + p + ": " + e.message); } };
+  try { for (const e of fs.readdirSync(DATOS)) if (e.startsWith("app-nueva")) borrar(path.join(DATOS, e)); } catch {}
+  const tmp = path.join(DATOS, "app-nueva-" + crypto.randomBytes(4).toString("hex")); fs.mkdirSync(tmp, { recursive: true });
+  const t = cp.spawnSync(WIN ? path.join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe") : "tar", ["-x", "-f", zip, "-C", tmp], { encoding: "utf8", windowsHide: true }); fs.rmSync(zip, { force: true });
   if (t.status !== 0) throw new Error("No pude descomprimir EnClips: " + String(t.stderr || "").slice(0, 200));
   // el motor (piezas pesadas ya instaladas) se conserva; solo se pisan los archivos de EnClips
-  fs.mkdirSync(MOTOR, { recursive: true }); fs.cpSync(path.join(tmp, "motor"), MOTOR, { recursive: true, force: true }); fs.rmSync(path.join(tmp, "motor"), { recursive: true, force: true });
+  fs.mkdirSync(MOTOR, { recursive: true }); fs.cpSync(path.join(tmp, "motor"), MOTOR, { recursive: true, force: true }); borrar(path.join(tmp, "motor"));
   fs.mkdirSync(APP, { recursive: true });
   for (const e of fs.readdirSync(APP)) if (e !== "node_modules") fs.rmSync(path.join(APP, e), { recursive: true, force: true });
   for (const e of fs.readdirSync(tmp)) fs.cpSync(path.join(tmp, e), path.join(APP, e), { recursive: true, force: true });
-  fs.rmSync(tmp, { recursive: true, force: true });
+  borrar(tmp);
   avance("Instalando sus piezas", 75);
   const npm = cp.spawnSync(WIN ? "npm.cmd" : "npm", ["install", "--omit=dev", "--no-audit", "--no-fund"], { cwd: APP, shell: WIN, encoding: "utf8", windowsHide: true });
   anotar("npm install " + npm.status + " " + String(npm.stderr || "").slice(-400));
