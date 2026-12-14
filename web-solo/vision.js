@@ -8,7 +8,7 @@
     let s = document.getElementById("tema-sel");
     if (!s) { s = document.createElement("div"); s.id = "tema-sel"; s.className = "tema-sel"; const pie = document.getElementById("pie-plan"); lat.insertBefore(s, pie || null); }
     const t = document.documentElement.dataset.tema;
-    s.innerHTML = `<button data-t="claro" class="${t === "claro" ? "act" : ""}" title="Modo claro">&#9728;&#65038; Claro</button><button data-t="oscuro" class="${t === "oscuro" ? "act" : ""}" title="Modo oscuro">&#9789; Oscuro</button>`;
+    s.innerHTML = `<button data-t="claro" class="${t === "claro" ? "act" : ""}" title="Modo claro">&#9728;&#65038;<span class="tn"> Claro</span></button><button data-t="oscuro" class="${t === "oscuro" ? "act" : ""}" title="Modo oscuro">&#9789;<span class="tn"> Oscuro</span></button>`;
     s.querySelectorAll("button").forEach((b) => (b.onclick = () => poner(b.dataset.t)));
   }
   let guardado = null; try { guardado = localStorage.tema; } catch {}

@@ -106,7 +106,7 @@ function registrarInicio() {
 function prenderMotor() {
   registrarInicio();
   const out = fs.openSync(LOG, "a");
-  cp.spawn(process.execPath, [path.join(APP, "servidor-local.js")], { cwd: APP, detached: true, stdio: ["ignore", out, out], windowsHide: true, env: { ...process.env, EDITOR_MP_MOTOR: MOTOR } }).unref();
+  cp.spawn(process.execPath, [path.join(APP, "servidor-local.js")], { cwd: APP, detached: true, stdio: ["ignore", out, out], windowsHide: true, env: { ...process.env, EDITOR_MP_MOTOR: MOTOR, ENCLIPS_PRENDER: __filename } }).unref();
 }
 async function esperarMotor() { for (let i = 0; i < 40; i++) { await espera(1000); const s = await salud(); if (s && s.modo !== "instalador") return true; } return false; }
 

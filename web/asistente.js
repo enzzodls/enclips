@@ -48,7 +48,7 @@ function cabeceraAs() {
   return `<div class="as-top"><div class="as-logo"><img src="logo-icono.png" alt="">EnClips</div><div class="as-pasos">${PASOS_AS.map((n, i) => `<div class="as-p ${i + 1 < AS.paso ? "h" : i + 1 === AS.paso ? "c" : ""}"><i>${i + 1 < AS.paso ? "&#10003;" : i + 1}</i><span>${n}</span></div>`).join("")}</div><button class="as-x" id="as-cerrar" title="Cerrar (lo que hiciste queda guardado)">&times;</button></div>`;
 }
 // cuanto gasta editar lo que esta en el asistente (los clips de un mismo video son un solo pack); cambios despues, gratis
-function costoAs() { if (typeof costoDe !== "function" || !S.plan || S.plan.gratis) return ""; const n = costoDe(AS.ids || []); if (!n) return `<span class="as-costo">${MONEDA} Ya pagado: los cambios son gratis</span>`; return `<span class="as-costo">${MONEDA} Gasta ${n} credito${n > 1 ? "s" : ""} &middot; te quedan ${(S.licencia || {}).creditos || 0} &middot; los cambios despues son gratis</span>`; }
+function costoAs() { return ""; }
 function pieAs(siguiente, opc = {}) {
   return `<div class="as-pie"><div class="as-est">${AS.paso < 4 ? "Despues de tocar Editar no tenes que esperar: EnClips corta, edita y revisa solo." : ""}${opc.costo ? costoAs() : ""}</div><div class="fila">${AS.paso > 1 && !opc.sinAtras ? '<button class="s" id="as-atras">Atras</button>' : ""}${opc.extra || ""}${siguiente ? `<button class="b grande" id="as-sig" ${opc.desactivado ? "disabled" : ""}>${siguiente}</button>` : ""}</div></div>`;
 }

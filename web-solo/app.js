@@ -6,15 +6,12 @@ const furl = (p) => window.__archivo(p);
 const SOLO = window.ENCLIPS_EDICION !== "bb"; // por defecto EnClips solo (49 USD); la web del programa pone "bb"
 const LINK_COMPRA = "https://whop.com/kanetucoach-gmail-com/enclips-solo/", LINK_BB = "https://whop.com/PENDIENTE_BB/";
 const PROMO_BB = () => SOLO ? `<div class="tarjeta promo-bb" style="display:flex;gap:14px;align-items:center;border:1px solid #8644F4"><img src="bb.svg" style="width:40px"><div style="flex:1"><h3>Business Boutique</h3><p class="sub" style="margin:4px 0 0">Aprende el metodo completo para crecer tu marca personal solo con IA. EnClips viene incluido.</p></div><a class="btn" href="${LINK_BB}" target="_blank" rel="noopener">Conocer</a></div>` : "";
-// founder (dueno, 2026-12-10): quien compro EnClips Solo en diciembre 2026 queda sin vencimiento y con sello dorado
-const FOUNDER = () => !!(S && S.licencia && S.licencia.vence === "founder");
-const SELLO_FOUNDER = () => FOUNDER() ? `<span style="display:inline-block;background:linear-gradient(135deg,#F7D774,#C9962B);color:#2a1d00;font-weight:800;font-size:12px;letter-spacing:.06em;padding:4px 10px;border-radius:999px;vertical-align:middle;margin-left:8px">&#9733; FOUNDER</span>` : "";
 let S = null, vista = "inicio", fase = "cargar", pasoTut = 0, hashInicio = "", hashVista = "";
 const FUENTES = ["Inter", "DM Sans", "Space Grotesk", "Montserrat", "Poppins", "Playfair Display", "Lora", "DM Serif Display", "Anton", "Oswald", "Raleway", "Archivo"];
-const PASOS = ["Tu cuenta", "Que necesitas", "Instalar", "Conectar con Claude", "Probando tu compu", "Tu marca", "Donde van tus videos", "Instagram y YouTube", "Tu primer video"];
+const PASOS = ["Tu cuenta", "Que necesitas", "Instalar", "Conectar con Claude", "Probando tu compu", "Tu marca", "Donde van tus videos", "Conecta tus redes", "Tu primer video"];
 const ULT = PASOS.length - 1;
 const MENU = [["#", "Editar"], ["inicio", "Editar videos"], ["carruseles", "Carruseles"], ["marca", "Mi marca"],
-  ["#", "Ajustes"], ["perfil", "Mi perfil"], ["cuentas", "Mis cuentas"], ["compu", "Mi compu"], ["claude", "Claude"], ["plan", SOLO ? "Mi plan" : "Mi membresia"], ["tutorial", "Tutorial"], ["tour", "Tour de la app"], ["reiniciar", "Reiniciar EnClips"], ["#", "Ayuda"], ["soporte-mail", "Soporte por mail"], ["soporte", "Soporte por WhatsApp"], ["opiniones", "Ideas y opiniones"]];
+  ["#", "Ajustes"], ["perfil", "Mi perfil"], ["cuentas", "Mis cuentas"], ["compu", "Mi compu"], ["claude", "Claude"], ["plan", "Mi cuenta"], ["tutorial", "Tutorial"], ["tour", "Tour de la app"], ["#", "Ayuda"], ["soporte-mail", "Soporte por mail"], ["soporte", "Soporte por WhatsApp"], ["opiniones", "Ideas y opiniones"]];
 // 1.0: iconos de la barra lateral (trazos de Lucide, licencia MIT), como los simbolos de una app de Mac
 const ICO_P = { inicio: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4V8z"/>', carruseles: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>', marca: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/>',
   perfil: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', cuentas: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>', compu: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>', claude: '<path d="M12 3l1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2z"/>', plan: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
@@ -74,8 +71,7 @@ function emojisApple() {
 const claudeOk = () => S.agente && S.agente.instalado && S.agente.logueado;
 
 function menu() {
-  // saldo de creditos siempre a la vista (arriba del menu); un toque lleva a Mi plan con el detalle
-  const sb = document.getElementById("saldo"); if (sb) { const ok = S.plan && !S.plan.gratis && !S.plan.sinCreditos; sb.className = ok ? "" : "oculto"; if (ok) { const n = (S.licencia || {}).creditos || 0; sb.innerHTML = `${MONEDA}<b>${n}</b> credito${n === 1 ? "" : "s"}<span>${n < 5 ? "Cargar mas" : "Ver detalle"}</span>`; sb.classList.toggle("poco", n < 5); sb.onclick = () => { vista = "plan"; menu(); pintar(); }; } }
+  const sb = document.getElementById("saldo"); if (sb) sb.className = "oculto";
   const ag = S.plan && S.plan.cuentas > 1;
   // prueba gratis: Inicio, Estilos, Ajustes y Ayuda abiertos; el resto se ve con candado y el plan que lo abre
   const SOLO_GRATIS = new Set(["inicio", "estilos", "perfil", "compu", "claude", "plan", "tutorial", "reiniciar", "soporte", "soporte-mail"]);
@@ -95,7 +91,7 @@ function menu() {
     const min = minDe(id, k);
     return `<button class="item ${vista === id ? "activo" : ""} ${min ? "bloq" : ""}" ${min ? `data-mejorar="${min}" data-que="${esc(n)}"` : ""} data-v="${id}" title="${esc(n)}">${icoMenu(id)}<span class="item-n">${n}</span>${min ? `<span class="etq-plan">${CORONA}${nomPlan(min)}</span>` : ""}</button>`; }).join("");
   $("#menu").querySelectorAll("button").forEach((b) => (b.onclick = () => ir(b.dataset.v)));
-  $("#pie-plan").innerHTML = (S.plan && S.plan.sinCreditos ? (SOLO ? `Plan <b>EnClips</b>${FOUNDER() ? ` <b style="color:#C9962B">&#9733; Founder</b>` : ""}<br>Todas las funciones<br><a href="${LINK_BB}" target="_blank" rel="noopener" style="color:#8644F4">Conoce Business Boutique</a>` : `Miembro de <b>Business Boutique</b><br>Todo incluido, sin creditos`) : S.plan && S.plan.gratis ? `<b>Prueba gratis</b><br>Te quedan ${Math.max(0, S.plan.videosGratis - ((S.config || {}).gratis_usados || 0))} de ${S.plan.videosGratis} videos (con marca de agua)` : S.plan ? `Plan <b>${S.plan.nombre}</b><br>${puede("masVersiones") ? "Variaciones sin limite" : S.plan.versiones ? S.plan.versiones + " variaciones por video" : "Sin variaciones"}${S.plan.creditosMes ? `<br>${MONEDA}<b>${(S.licencia || {}).creditos || 0}</b> creditos · ${S.plan.cuentas} marca${S.plan.cuentas > 1 ? "s" : ""}` : ""}` : "Sin licencia todavia") + `<br><span class="punto-estado ${claudeOk() ? "on" : ""}"></span>Claude ${claudeOk() ? "conectado" : "sin conectar"}`;
+  $("#pie-plan").innerHTML = (S.plan && !S.plan.gratis ? `<b>EnClips</b> activo<br>Todas las funciones` : "Entra con tu mail para activar EnClips") + `<br><span class="punto-estado ${claudeOk() ? "on" : ""}"></span>Claude ${claudeOk() ? "conectado" : "sin conectar"}`;
 }
 function ayudaWhatsApp() { const txt = `Hola! Soy cliente de EnClips y necesito ayuda.
 Plan: ${S.plan ? S.plan.nombre : "sin licencia"}
@@ -111,24 +107,19 @@ const puede = (f) => !!S.plan && (MINIMO[f] ? !S.plan.gratis : !!S.plan[f]); // 
 const tiene = (min) => !!S.plan && !S.plan.gratis;
 const nomPlan = (id) => SOLO && id === "miembro" ? "EnClips" : (S.planes && S.planes[id] ? S.planes[id].nombre : id);
 const MONEDA = '<svg class="moneda" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-2px;margin-left:6px"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"/></svg>';
-// costo en creditos al lado de cada boton que edita (cambios y reintentos despues son gratis)
-const costo = (n) => (S && S.plan && !S.plan.gratis && !S.plan.sinCreditos && n > 0 ? `${MONEDA}<span class="costo">${n}</span>` : "");
-// cuantos creditos gasta editar estos trabajos: los clips de un mismo video se cobran como un solo pack
-function costoDe(ids, modo) { const set = new Set(); for (const id of ids) { const t = (S.trabajos || []).find((x) => x.id === id); if (!t) continue; if (t.de_clips) set.add("pack:" + t.de_clips); else if (t.modo_clips || modo === "clips" || modo === "solo") { set.add("clips:" + id); if (modo !== "solo") set.add("pack:" + id); } else set.add("video:" + id); } return [...set].filter((k) => !(S.cobros || []).includes(k)).length; }
+const costo = () => "";
+function costoDe() { return 0; }
 const CORONA = '<svg class="corona" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z"/></svg>';
 const bloqBtn = (texto, min, que, cls = "s") => `<button class="${cls} premium" data-mejorar="${min}" data-que="${esc(que || texto)}">${CORONA}${texto}<span class="etq-plan">${nomPlan(min)}</span></button>`;
-const GANA = {
-  inicial: ["Todas las funciones de EnClips", "60 creditos por mes: unas 2 piezas por dia", "Hasta 5 variaciones gratis por video", "Cambios ilimitados sobre cada edicion", "Video largo a clips: 1 credito sacarlos y 1 editarlos todos", "1 marca", "Sin marca de agua"],
-  creador: ["300 creditos por mes", "5 marcas: manejas varias cuentas como una agencia", "Packs de creditos a mitad de precio", "Soporte por WhatsApp"],
-  pro: ["300 creditos por mes", "Variaciones sin limite", "5 marcas: manejas varias cuentas como una agencia", "Packs de creditos a mitad de precio", "Soporte por WhatsApp"],
-};
+const TODO_ENCLIPS = ["Todas las funciones de EnClips", "Sin creditos ni limites de uso", "Variaciones sin limite", "Cambios y reintentos gratis", "Tu marca: Instagram, TikTok y YouTube", "Sin marca de agua"];
+const GANA = { inicial: TODO_ENCLIPS, creador: TODO_ENCLIPS, pro: TODO_ENCLIPS, miembro: TODO_ENCLIPS, solo: TODO_ENCLIPS };
 function mejorar(min, que) {
   const p = S.planes && S.planes[min]; let m = $("#modal-mejorar");
   if (!m) { m = document.createElement("div"); m.id = "modal-mejorar"; document.body.appendChild(m); }
-  m.innerHTML = `<div class="mm-fondo"></div><div class="mm-caja"><div class="mm-corona">${CORONA}</div><h2>${esc(que)} es del plan ${nomPlan(min)}</h2><p class="sub">Pasate a ${nomPlan(min)}${p ? " por " + p.precio + " USD al mes" : ""} y desbloqueas:</p><ul class="mm-lista">${(GANA[min] || []).map((x) => `<li>${x}</li>`).join("")}</ul><div class="fila" style="justify-content:center"><button class="s" id="mm-no">Ahora no</button><button class="b" id="mm-si">Pasarme a ${nomPlan(min)}</button></div></div>`;
+  m.innerHTML = `<div class="mm-fondo"></div><div class="mm-caja"><div class="mm-corona">${CORONA}</div><h2>${esc(que)} es parte de EnClips</h2><p class="sub">Activa EnClips${SOLO ? " con un pago unico" : ""} y desbloqueas:</p><ul class="mm-lista">${(GANA[min] || []).map((x) => `<li>${x}</li>`).join("")}</ul><div class="fila" style="justify-content:center"><button class="s" id="mm-no">Ahora no</button><button class="b" id="mm-si">Pasarme a ${nomPlan(min)}</button></div></div>`;
   m.className = "abierto";
   m.querySelector("#mm-no").onclick = m.querySelector(".mm-fondo").onclick = () => (m.className = "");
-  m.querySelector("#mm-si").onclick = () => acc(async () => { m.className = ""; const r = await api.pagar(min); await cargar(); menu(); pintar(); if (r && r.plan) aviso("Listo: ya tenes el plan " + nomPlan(r.plan) + "."); else aviso("Si ya pagaste, entra en Mi plan con el mismo mail con el que pagaste y se activa solo."); });
+  m.querySelector("#mm-si").onclick = () => { m.className = ""; window.open(SOLO ? LINK_COMPRA : LINK_BB, "_blank", "noopener"); };
 }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-mejorar]"); if (!b) return; e.preventDefault(); e.stopPropagation(); mejorar(b.dataset.mejorar, b.dataset.que); }, true);
 
@@ -235,7 +226,7 @@ function heroInicio() {
   return `<div class="hero-ini"><div class="hero-glow"></div><div class="hero-anillo"></div>
     <div class="hero-txt"><span class="hero-pill">Tu estudio de edicion</span><h1 class="hero-h">Hola, ${esc(nom)}.</h1></div><div class="hero-botones">${FOTO && FOTO.ruta ? `<button class="s chico" data-foto="1">Subir otra</button>` : ""}</div>
     ${foto}
-    <div class="hero-stats"><div><b>${S.plan && S.plan.sinCreditos ? "&infin;" : (S.licencia && S.licencia.creditos) || 0}</b><span>${S.plan && S.plan.sinCreditos ? "Incluido" : "Creditos"}</span><i></i></div><div><b>${cl}</b><span>Clips</span><i></i></div><div><b>${enc}</b><span>En proceso</span><i></i></div></div></div>`;
+    <div class="hero-stats"><div><b>${cl}</b><span>Clips</span><i></i></div><div><b>${enc}</b><span>En proceso</span><i></i></div></div></div>`;
 }
 let FOTO_IG = false, NOCHE_C = null;
 function nocheCard() {
@@ -264,12 +255,16 @@ function inicio(c) {
   ligarHero(c);
   const z = $("#zona");
   z.ondragover = (e) => { e.preventDefault(); z.classList.add("sobre"); }; z.ondragleave = () => z.classList.remove("sobre");
-  z.ondrop = (e) => { e.preventDefault(); z.classList.remove("sobre"); const rs = [...e.dataTransfer.files].map((f) => api.rutaDe(f)); acc(async () => { const ids = await api.agregarVideos(rs, pestIni); await refrescar(true); if (pestIni === "editar" && ids && ids.length) abrirAsistente(ids[0]); }); };
+  // varias tomas de un mismo video (dueno, 2026-12-14): se pregunta y se unen en orden de numero en un solo crudo
+  const sumarVideos = async (rutas) => { const vs = (rutas || []).filter((x) => /\.(mp4|mov|m4v|mkv|webm)$/i.test(String(x)));
+    if (vs.length > 1 && confirm(`Elegiste ${vs.length} videos.\n\nAceptar: son TOMAS de un mismo video. Las unimos en orden (toma 1, 2, 3...) y sale un solo video editado.\nCancelar: son videos distintos y se edita cada uno por separado.`)) { aviso("Uniendo las " + vs.length + " tomas en un solo video..."); return api.agregarTomas(vs, pestIni); }
+    return api.agregarVideos(rutas, pestIni); };
+  z.ondrop = (e) => { e.preventDefault(); z.classList.remove("sobre"); const rs = [...e.dataTransfer.files].map((f) => api.rutaDe(f)); acc(async () => { const ids = await sumarVideos(await Promise.all(rs)); await refrescar(true); if (pestIni === "editar" && ids && ids.length) abrirAsistente(ids[0]); }); };
   const bajar = $("#bajar-yt"); if (bajar) bajar.onclick = () => { const u = $("#link-yt").value.trim(); if (!u) return aviso("Pega el link del video.", true); $("#link-yt").value = ""; const modo = pestIni;
     encolarLink(u.replace(/^https?:\/\/(www\.)?/, "").slice(0, 40), () => api.agregarLink(u, modo), async (nid) => { aviso(modo === "clips" ? "Listo: el video ya esta en tu lista para sacar clips." : "Listo: el video ya esta en tu lista."); await refrescar(true); if (modo === "editar" && nid && !COLA_LINKS.slice(1).length && !document.getElementById("asis")) { await cargar(); abrirAsistente(nid); } }); };
   const lk = $("#link-yt"); if (lk) { lk.onclick = (e) => e.stopPropagation(); lk.onkeydown = (e) => { if (e.key === "Enter") bajar.click(); }; }
   c.querySelectorAll("[data-pi]").forEach((b) => (b.onclick = () => { pestIni = b.dataset.pi; inicio(c); }));
-  $("#elegir").onclick = () => acc(async () => { const r = await api.elegirArchivo("video"); if (r && r.length) { const ids = await api.agregarVideos(r, pestIni); await refrescar(true); if (pestIni === "editar" && ids && ids.length) abrirAsistente(ids[0]); } });
+  $("#elegir").onclick = () => acc(async () => { const r = await api.elegirArchivo("video"); if (r && r.length) { const ids = await sumarVideos(r); await refrescar(true); if (pestIni === "editar" && ids && ids.length) abrirAsistente(ids[0]); } });
   trabajosVista();
 }
 function cajaRecursos(t) {
@@ -743,7 +738,7 @@ function vPerfil(c) {
   const red = (r) => ((S.cuentas || []).find((x) => x.red === r) || {}).nombre || "";
   const p = { ...S.config.perfil }; if (!p.email && S.cuentaEmail) p.email = S.cuentaEmail; if (!p.instagram) p.instagram = red("instagram"); if (!p.youtube) p.youtube = red("youtube");
   const f = (k, n, ph, t = "text") => `<label>${n}<input data-p="${k}" type="${t}" value="${esc(p[k] || "")}" placeholder="${esc(ph)}"></label>`;
-  c.innerHTML = `<h1>Mi perfil${SELLO_FOUNDER()}</h1>${FOUNDER() ? `<p class="sub" style="color:#C9962B;margin-top:-4px">Founder de EnClips: entraste en diciembre 2026. Tu acceso no vence.</p>` : ""}<p class="sub">Tus datos y tus redes. Los usa la IA para conocerte mejor y para tus ideas.</p>
+  c.innerHTML = `<h1>Mi perfil</h1><p class="sub">Tus datos y tus redes. Los usa la IA para conocerte mejor y para tus ideas.</p>
   <div class="tarjeta"><h3>Vos</h3><div class="grid g2" style="margin-top:12px">${f("nombre", "Nombre", "Como te llamas")}${f("email", "Mail", "tu@mail.com", "email")}${f("rubro", "A que te dedicas", "Ej: coach de habitos, agencia, nutricionista")}</div></div>
   <div class="tarjeta"><h3>Tus redes</h3><div class="grid g2" style="margin-top:12px">${f("instagram", "Instagram", "@tuusuario")}${f("youtube", "YouTube", "@tucanal o link")}${f("tiktok", "TikTok", "@tuusuario")}${f("web", "Web", "https://...")}${f("otras", "Otras (LinkedIn, X...)", "links separados por coma")}</div></div>
   <div class="fila"><button class="b" id="gp">Guardar mi perfil</button></div>`;
@@ -947,7 +942,7 @@ function pintarIG(x, m) {
 /* ---------- PANEL DE AGENCIA ---------- */
 function vPanel(c) {
   if (!S.cuentas.length) return faltaConectar(c, "Panel de agencia");
-  c.innerHTML = `<h1>Panel de agencia</h1><p class="sub">Todas tus cuentas en una pantalla, una al lado de la otra.${S.plan && S.plan.cuentas > 1 ? "" : " Con el plan Agencia podes conectar hasta 10 cuentas."}</p><div class="tarjeta"><span class="spin"></span>Leyendo todas las cuentas...</div>`;
+  c.innerHTML = `<h1>Panel de agencia</h1><p class="sub">Todas tus cuentas en una pantalla, una al lado de la otra.${S.plan && S.plan.cuentas > 1 ? "" : ""}</p><div class="tarjeta"><span class="spin"></span>Leyendo todas las cuentas...</div>`;
   acc(async () => {
     const f = await api.panel(), ms = S.marcas || [], max = (k) => Math.max(1, ...f.filter((x) => x.ok).map((x) => x[k] || 0));
     c.innerHTML = `<h1>Panel de agencia</h1><p class="sub">${f.length} cuenta${f.length === 1 ? "" : "s"} conectada${f.length === 1 ? "" : "s"}. Las barras comparan las vistas de los ultimos videos.</p>
@@ -956,14 +951,9 @@ function vPanel(c) {
 }
 
 function vPlan(c) {
-  // EnClips es el software de Business Boutique (dueno, 2026-12-09): no se venden planes sueltos
-  const miembro = S.plan && S.plan.sinCreditos, viejo = S.plan && !S.plan.gratis && !miembro;
-  if (SOLO) { c.innerHTML = `<h1>Mi plan</h1><div class="tarjeta" style="display:flex;gap:16px;align-items:center"><img src="logo-icono.png" style="width:44px"><div><h3>${miembro ? "Tenes EnClips activo" : "EnClips: 49 USD por mes"}</h3><p class="sub" style="margin:4px 0 0">${miembro ? "Todas las funciones, tu marca, sin creditos ni limites." : "Todo diciembre: pago unico de 49 USD. Entra con el mail con el que lo compraste."}</p></div>${miembro ? "" : `<a class="btn" href="${LINK_COMPRA}" target="_blank" rel="noopener">Comprar EnClips</a>`}</div>${cajaCodigo()}${PROMO_BB()}`; }
-  else c.innerHTML = `<h1>Mi membresia</h1><div class="tarjeta" style="display:flex;gap:16px;align-items:center"><img src="logo-icono.png" style="width:44px"><span style="color:#8644F4;font-size:22px">&times;</span><img src="bb.svg" style="width:44px"><div><h3>${miembro ? "Sos miembro de Business Boutique" : "EnClips es el software de Business Boutique"}</h3><p class="sub" style="margin:4px 0 0">${miembro ? "EnClips viene incluido: todas las funciones, tu marca, sin creditos ni limites de plan." : viejo ? "Tenes el plan " + esc(S.plan.nombre) + " de antes. EnClips ahora viene incluido en Business Boutique." : "Viene incluido solo para los miembros. Entra con el mail con el que te sumaste."}</p></div></div>${cajaCodigo()}`;
+  // sin planes ni creditos (dueno, 2026-12-13): EnClips es pago unico; aca solo la cuenta
+  c.innerHTML = `<h1>Mi cuenta</h1>${cajaCodigo()}${PROMO_BB()}`;
   ligarCodigo(c);
-  if (S.plan && !S.plan.gratis) cajaCreditos(c);
-  if (S.plan && !S.plan.gratis) cajaSuscripcion(c);
-  c.querySelectorAll("[data-pagar]").forEach((b) => (b.onclick = () => acc(async () => { const r = await api.pagar(b.dataset.pagar); await cargar(); menu(); pintar(); aviso(r && r.plan ? "Listo: ya tenes el plan " + nomPlan(r.plan) + "." : "Si ya pagaste, entra con el mismo mail con el que pagaste y se activa solo."); })));
 }
 
 /* ---------- TUTORIAL ---------- */
@@ -991,7 +981,7 @@ function pintarTutorial() {
     () => `<div id="tcompu"></div>`,
     () => `<h1>Tu marca</h1><p class="sub">Una sola vez. Despues todos tus videos salen con tus colores y tu letra.</p><div class="tarjeta">${formMarca(S.marca)}</div>`,
     () => `<h1>Donde van tus videos</h1><p class="sub">Dos carpetas en tu Escritorio. Tambien las ves adentro de EnClips, en Mis videos.</p><div class="tarjeta"><ul class="lista"><li><span><b>Videos crudos</b><br><span class="sub" style="margin:0">Pone aca lo que grabaste</span></span></li><li><span><b>Videos editados</b><br><span class="sub" style="margin:0">Aca aparece tu video terminado</span></span></li></ul>${S.config.carpetaCrudos ? `<div class="fila" style="margin-top:14px"><span class="pill ok">Carpetas listas</span><button class="s chico" id="car">Abrirlas</button></div>` : ""}</div>`,
-    () => `<div id="tcuentas"></div>`,
+    () => `<h1>Conecta tus redes</h1><p class="sub">Para publicar y ver tus numeros. Se hace una sola vez y podes dejarlo para despues (tambien esta en Ajustes, Mis cuentas).</p><div class="tarjeta"><ul class="lista"><li><span><b>Instagram y TikTok:</b> se conectan con <b>Composio</b>, un conector gratis que se suma a tu Claude. Toca Conectar: la IA lo agrega por vos y vos solo tocas Permitir.</span></li><li><span><b>YouTube:</b> entras con tu cuenta de Google y tocas Permitir.</span></li></ul></div><style>#tcuentas > h1, #tcuentas > h1 + .sub { display: none; }</style><div id="tcuentas"></div>`,
     () => `<h1>Tu primer video</h1><p class="sub">Tres pasos.</p><div class="tarjeta"><ol class="lista" style="list-style:decimal inside"><li>Suelta tus videos en EnClips o ponelos en "Videos crudos".</li><li><span>Toca <b>Editar mi video</b>: sale editado. Con un boton, ademas, en 5 estilos distintos. Si queres, agregale fotos o clips con Recursos.</span></li><li style="display:none">sale editado con sus variaciones. Si queres, agregale fotos o clips con Recursos.</li><li>Tu video aparece en "Videos editados". Vos seguis con lo tuyo.</li></ol></div>`,
   ][pasoTut]();
   t.innerHTML = `<div class="tl"><div class="logo" style="margin-bottom:16px"><span class="punto"></span>EnClips</div>${S.config.tutorialVisto ? `<button class="b" id="saltar0" style="margin-bottom:12px">Saltar el tutorial</button>` : ""}${PASOS.map((p, i) => `<button class="p ${i === pasoTut ? "act" : ""} ${i < pasoTut ? "hecho" : ""}" data-p="${i}"><span class="n">${i < pasoTut ? "&#10003;" : i + 1}</span>${p}</button>`).join("")}<div style="flex:1"></div><button class="s" id="saltar">Saltar el tutorial</button></div><div class="tc"><div class="cuerpo">${cuerpo}<div class="pie"><button class="s" id="atras" ${pasoTut ? "" : "disabled"}>Atras</button><button class="b" id="sig">${pasoTut === ULT ? "Empezar" : pasoTut === 6 && !S.config.carpetaCrudos ? "Crear mis carpetas" : pasoTut === 7 && !S.cuentas.length ? "Saltear por ahora" : "Siguiente"}</button></div></div></div>`;
@@ -1042,10 +1032,11 @@ function abrirNovedad() {
   const v = VER || { actual: "" }, rec = v.recien;
   const bloqueRec = rec ? `<div class="tarjeta" style="margin:14px 0 0;text-align:left;border-color:#A855F7;max-height:340px;overflow:auto"><b>&#10003; EnClips se actualizo a la version ${esc(rec.a)}</b><p class="sub" style="margin:4px 0 8px;font-size:12px">${rec.de === "anterior" ? "Esto es todo lo nuevo:" : "Antes tenias la " + esc(rec.de) + ". Esto es lo nuevo:"}</p>${(rec.cambios || []).map((x) => `<p class="sub" style="margin:6px 0 0"><b>${esc(x.version)}</b> &middot; ${esc(x.texto)}</p>`).join("")}</div>` : "";
   const bloqueNov = NOV ? `<div class="tarjeta" style="margin:14px 0 0;text-align:left"><b>Salio la version ${esc(NOV.version)}</b>${NOV.notas ? `<p class="sub" style="margin:6px 0 0">${esc(NOV.notas)}</p>` : ""}</div>` : "";
-  m.innerHTML = `<div class="mm-fondo"></div><div class="mm-caja"><h2>${NOV ? "Hay una version nueva de EnClips" : rec ? "EnClips se actualizo" : "Estas al dia"}</h2><p class="sub">Tu version: <b>${esc(v.actual)}</b>${!NOV && !rec ? ". Cuando salga una nueva, te avisamos aca." : ""}</p>${bloqueRec}${bloqueNov}<div class="fila" style="justify-content:center;margin-top:16px"><button class="s" id="nov-no">Cerrar</button>${NOV ? `<button class="b" id="nov-si">${NOV.lista ? "Actualizar ahora" : "Se esta descargando..."}</button>` : ""}</div></div>`;
+  m.innerHTML = `<div class="mm-fondo"></div><div class="mm-caja"><h2>${NOV ? "Hay una version nueva de EnClips" : rec ? "EnClips se actualizo" : "Estas al dia"}</h2><p class="sub">Tu version: <b>${esc(v.actual)}</b>${!NOV && !rec ? ". Cuando salga una nueva, te avisamos aca." : ""}</p>${bloqueRec}${bloqueNov}<div class="fila" style="justify-content:center;margin-top:16px"><button class="s" id="nov-no">Cerrar</button>${!NOV ? `<button class="b" id="nov-buscar">Buscar actualizaciones</button>` : ""}${NOV ? `<button class="b" id="nov-si">${NOV.lista ? "Actualizar ahora" : "Se esta descargando..."}</button>` : ""}</div></div>`;
   m.className = "abierto"; const cerrar = () => { m.className = ""; if (rec) { api.versionVista(); VER = { ...VER, recien: null }; pintarCampana(); } };
   m.querySelector(".mm-fondo").onclick = cerrar; m.querySelector("#nov-no").onclick = cerrar;
-  const si = m.querySelector("#nov-si"); if (si) si.onclick = () => acc(async () => { const ok = await api.actualizarYa(); if (!ok) aviso("Todavia se esta descargando. Proba en un minuto."); });
+  const bu = m.querySelector("#nov-buscar"); if (bu) bu.onclick = async () => { bu.disabled = true; bu.innerHTML = '<span class="spin"></span>Buscando...'; let n = null; try { n = await api.buscarActualizacion(); } catch {} NOV = n || null; pintarCampana(); if (NOV) abrirNovedad(); else { bu.disabled = false; bu.textContent = "Buscar actualizaciones"; aviso("Estas al dia: tenes la ultima version de EnClips."); } };
+  const si = m.querySelector("#nov-si"); if (si) si.onclick = () => acc(async () => { const ok = await api.actualizarYa(); if (!ok) return aviso("No pude arrancar la actualizacion. Cerra Claude, abrilo de nuevo y escribi /enclips:abrir.", true); if (NOV && NOV.plugin) { m.className = ""; aviso("Actualizando EnClips: en unos minutos se reinicia solo con la version nueva. No cierres Claude."); } });
 }
 api.version().then((v) => { VER = v; pintarCampana(); if (v && v.recien) aviso(`EnClips se actualizo a la version ${v.recien.a}. Toca la campanita para ver que trae.`); }).catch(() => {});
 document.addEventListener("click", (e) => { if (e.target.closest("#campana")) abrirNovedad(); });
@@ -1069,38 +1060,4 @@ const iniciarIA = () => {
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciarIA); else setTimeout(iniciarIA, 0);
 
 /* ---------- SUSCRIPCION en Mi plan (cancelar / reactivar, 0.4.8) ---------- */
-async function cajaSuscripcion(c) {
-  const box = document.createElement("div"); box.className = "tarjeta"; box.style.marginTop = "18px";
-  box.innerHTML = `<h3>Tu suscripción</h3><p class="sub" style="margin:8px 0 0"><span class="spin"></span>Consultando...</p>`; c.appendChild(box);
-  const fecha = (d) => (d ? new Date(typeof d === "number" && d < 1e12 ? d * 1000 : d).toLocaleDateString("es-AR", { day: "numeric", month: "long", year: "numeric" }) : "el fin del período");
-  const pintarS = (ss) => {
-    if (!ss || !ss.length) { box.innerHTML = `<h3>Tu suscripción</h3><p class="sub" style="margin:8px 0 0">No hay una suscripción activa con tu mail.</p>`; return; }
-    const s = ss[0];
-    box.innerHTML = `<h3>Tu suscripción</h3><p class="sub" style="margin:8px 0 12px">${esc(s.producto || "EnClips")} &middot; ${s.cancelaAlFinal ? `<b>Cancelada:</b> seguís usando EnClips hasta el ${fecha(s.renueva)}. No se te vuelve a cobrar.` : (s.renueva ? `Se renueva el ${fecha(s.renueva)}.` : "Se renueva automáticamente cada mes.")}</p>
-      ${s.cancelaAlFinal ? `<button class="b" id="s-react">Volver a activar mi suscripción</button>` : `<button class="s" id="s-cancel" style="border-color:#ff5a5a;color:#ff7a7a">Cancelar suscripción</button>`}`;
-    const bc = $("#s-cancel", box); if (bc) bc.onclick = () => {
-      bc.outerHTML = `<div class="tarjeta" style="margin:0;border-color:#ff5a5a"><b>¿Seguro que querés cancelar?</b><p class="sub" style="margin:6px 0 10px">No se te vuelve a cobrar y seguís usando EnClips hasta el ${fecha(s.renueva)}.</p><textarea id="s-motivo" rows="2" placeholder="Opcional: ¿por qué cancelás? Nos ayuda a mejorar." style="width:100%"></textarea><div class="fila" style="margin-top:10px"><button class="s" id="s-si" style="border-color:#ff5a5a;color:#ff7a7a">Sí, cancelar</button><button class="b" id="s-no">No, seguir con EnClips</button></div></div>`;
-      ($("#s-no", box) || {}).onclick = () => pintarS(ss);
-      ($("#s-si", box) || {}).onclick = () => acc(async () => { const si = $("#s-si", box); si.disabled = true; si.textContent = "Cancelando..."; try { pintarS(await api.cancelarSuscripcion($("#s-motivo", box).value.trim())); aviso("Listo: tu suscripción quedó cancelada."); } catch (e) { pintarS(ss); throw e; } });
-    };
-    const br = $("#s-react", box); if (br) br.onclick = () => acc(async () => { br.disabled = true; pintarS(await api.reactivarSuscripcion()); aviso("Tu suscripción sigue activa."); });
-  };
-  try { pintarS(await api.suscripcion()); } catch (e) { box.innerHTML = `<h3>Tu suscripción</h3><p class="sub" style="margin:8px 0 0">${esc(limpiarErr(e.message))}</p>`; }
-}
 
-// creditos: saldo detallado y packs, ARRIBA de todo en Mi plan (el pack se paga en Whop y se suma solo a la cuenta)
-async function cajaCreditos(c) {
-  const packs = await api.packs().catch(() => []), k = S.plan.id === "inicial" ? "inicial" : "pro", l = S.licencia || {};
-  const fecha = (x) => new Date(x).toLocaleDateString("es-AR", { day: "numeric", month: "long" });
-  const lotes = (l.lotes || []).map((x) => `<tr><td>${x.origen === "pack" ? "Pack comprado" : "Tu plan del mes"}</td><td style="text-align:right"><b>${x.n}</b></td><td style="text-align:right">vence el ${fecha(x.vence)}</td></tr>`).join("");
-  const d = document.createElement("div"); d.className = "tarjeta caja-creditos"; d.style.margin = "6px 0 22px";
-  d.innerHTML = `<div class="cab"><h3>${MONEDA} Tus creditos</h3><span class="pill ${(l.creditos || 0) < 5 ? "av" : "ok"}">${l.creditos || 0} disponibles</span></div>
-  <div class="cred-num"><b>${l.creditos || 0}</b><span>creditos para usar${l.proximoVence ? " &middot; los mas viejos vencen el " + fecha(l.proximoVence) : ""}</span></div>
-  <p class="sub" style="margin:4px 0 12px">Tu plan ${esc(S.plan.nombre)} suma <b>${S.plan.creditosMes}</b> creditos cada mes. Cada carga dura 90 dias: lo que no usas se acumula hasta entonces.${l.usadas ? ` Ya usaste ${l.usadas}.` : ""}</p>
-  ${lotes ? `<table class="cred-tabla">${lotes}</table>` : ""}
-  <h4 style="margin:16px 0 6px">Que gasta cada cosa</h4>
-  <table class="cred-tabla"><tr><td>Editar un video</td><td style="text-align:right"><b>1</b></td></tr><tr><td>Sacar los clips de un video largo</td><td style="text-align:right"><b>1</b></td></tr><tr><td>Editar todos los clips de ese video juntos</td><td style="text-align:right"><b>1</b></td></tr><tr><td>Crear un carrusel</td><td style="text-align:right"><b>1</b></td></tr><tr><td>Cambios y reintentos de algo ya editado</td><td style="text-align:right"><b>Gratis</b></td></tr><tr><td>Variaciones${S.plan.maxVariaciones ? " (hasta " + S.plan.maxVariaciones + " por video)" : " (sin limite)"}</td><td style="text-align:right"><b>Gratis</b></td></tr></table>
-  <h4 style="margin:16px 0 8px">Cargar mas creditos</h4><div class="fila">${packs.map((p) => `<button class="s" data-pack="${p.n}">${p.n} creditos &middot; ${String(p[k]).replace(".", ",")} USD</button>`).join("")}</div>${k === "inicial" ? '<p class="sub" style="font-size:12.5px;margin:10px 0 0">En el plan Agencia los packs salen la mitad, y tenes 300 creditos por mes.</p>' : ""}`;
-  const h1 = c.querySelector("h1"), sub = h1 && h1.nextElementSibling; (sub || h1).after(d);
-  d.querySelectorAll("[data-pack]").forEach((b) => (b.onclick = () => acc(async () => { const r = await api.comprarCreditos(+b.dataset.pack); if (!r.ok) return aviso(r.motivo || "No se pudo abrir el pago."); await cargar(); menu(); pintar(); aviso("Ahora tenes " + r.creditos + " creditos."); })));
-}
