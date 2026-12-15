@@ -282,7 +282,8 @@ function pintarFinal(forzar) {
     document.getElementById("as-cerrar2").onclick = cerrarAsistente; return;
   }
   if (t.pipeline === "error" || t.estado === "error") {
-    f.innerHTML = `<div class="as-centro"><h1>No salio</h1><p class="sub">${esc(t.mensaje || t.error || "")}</p><div class="fila"><button class="b" id="as-reint">Reintentar</button><button class="s" id="as-cerrar2">Cerrar</button></div></div>`;
+    f.innerHTML = `<div class="as-centro"><h1>No salio</h1><p class="sub">${esc(t.mensaje || t.error || "")}</p><div class="fila"><button class="b" id="as-reint">Reintentar</button><button class="s" id="as-sol">Solucionar error</button><button class="s" id="as-cerrar2">Cerrar</button></div></div>`;
+    document.getElementById("as-sol").onclick = () => solucionarError(t.mensaje || t.error || "", AS.id);
     document.getElementById("as-reint").onclick = () => acc(async () => { await api.reintentar(AS.id); await cargar(); pintarFinal(true); });
     document.getElementById("as-cerrar2").onclick = cerrarAsistente; return;
   }

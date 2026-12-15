@@ -20,7 +20,9 @@ const icoMenu = (id) => ICO_P[id] ? `<svg class="ic" width="16" height="16" view
 const op = { estilo: "auto", salida: "9:16", versiones: 3, marcaId: "principal", musica: "auto" }; // eleccion del asistente
 const marcado = new Set(); // videos tildados para editar
 
-function aviso(t, mal) { const a = $("#aviso"); a.textContent = t; a.className = mal ? "mal" : ""; clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.add("oculto"), 6000); }
+function aviso(t, mal) { const a = $("#aviso"); a.textContent = t; a.className = mal ? "mal" : ""; clearTimeout(aviso.t);
+  if (mal && typeof solucionarError === "function" && /error|fall|no pude|no se pudo|traceback|exception|not found|denied/i.test(t)) { const bt = document.createElement("button"); bt.className = "s chico"; bt.style.cssText = "margin-left:10px;pointer-events:auto"; bt.textContent = "Solucionar error"; bt.onclick = () => { a.classList.add("oculto"); solucionarError(t); }; a.appendChild(bt); a.style.pointerEvents = "auto"; }
+  aviso.t = setTimeout(() => a.classList.add("oculto"), mal ? 15000 : 6000); }
 const limpiarErr = (m) => String(m).replace(/^Error invoking remote method '[^']+': Error: /, "");
 // 1.0: todo boton responde al instante. Si la accion tarda mas de 120 ms, el boton que se toco muestra que esta trabajando
 // y no se puede volver a tocar (antes parecia que la app no habia escuchado el clic).
@@ -195,7 +197,7 @@ function tarjetaTrabajo(t) {
       <div class="etapas">${ETAPAS.map(([, n], i) => `<span class="${t.pipeline === "trabajando" && i < idx ? "h" : t.pipeline === "trabajando" && i === idx ? "c" : ""}">${n}</span>`).join("")}</div>
       <div><span class="spin"></span>${esc(t.mensaje)}</div>${vivo}${procesoHTML(t)}<div class="fila" style="margin-top:10px">${t.pipeline === "cola" && !/lugar 1\)/.test(t.mensaje || "") ? `<button class="s chico" data-a="adelantar" data-id="${t.id}">&#9650; Que sea el siguiente</button>` : ""}<button class="s chico parar" data-a="parar" data-id="${t.id}">&#9632; Parar</button></div></div></div></div>`;
   }
-  if (t.pipeline === "error" || t.estado === "error") return `<div class="tarjeta trab"><div class="fila" style="flex-wrap:nowrap">${th}<div style="flex:1;min-width:0"><div class="cab"><h3>${esc(t.nombre)}</h3><span class="fila" style="gap:6px;flex-wrap:nowrap"><span class="pill mal">No salio</span><button class="ico rojo" title="Eliminar" data-a="eliminar" data-id="${t.id}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></span></div><div class="sub" style="margin:6px 0">${esc(t.mensaje || t.error)}</div><div class="fila"><button class="b chico" data-a="reint" data-id="${t.id}">Reintentar</button></div></div></div></div>`;
+  if (t.pipeline === "error" || t.estado === "error") return `<div class="tarjeta trab"><div class="fila" style="flex-wrap:nowrap">${th}<div style="flex:1;min-width:0"><div class="cab"><h3>${esc(t.nombre)}</h3><span class="fila" style="gap:6px;flex-wrap:nowrap"><span class="pill mal">No salio</span><button class="ico rojo" title="Eliminar" data-a="eliminar" data-id="${t.id}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></span></div><div class="sub" style="margin:6px 0">${esc(t.mensaje || t.error)}</div><div class="fila"><button class="b chico" data-a="reint" data-id="${t.id}">Reintentar</button><button class="s chico" data-a="solucionar" data-id="${t.id}">Solucionar error</button></div></div></div></div>`;
   if (t.pipeline === "listo" || t.estado === "terminado") return `<div class="tarjeta trab"><div class="fila" style="flex-wrap:nowrap">${th}<div style="flex:1;min-width:0"><div class="cab"><h3>${esc(t.nombre)}</h3><span class="fila" style="gap:6px;flex-wrap:nowrap"><span class="pill ok">Listo</span><button class="ico" title="${t.archivado ? "Desarchivar" : "Archivar"}" data-a="archivar" data-id="${t.id}">${t.archivado ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>` : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/></svg>`}</button><button class="ico rojo" title="Eliminar" data-a="eliminar" data-id="${t.id}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></span></div>
     <div class="sub" style="margin:4px 0 10px">Estilo ${esc(nombreEstilo(t.estilo_elegido || t.estilo_final))}${t.plan_basico ? " &middot; armado con plan basico (Claude no respondio)" : ""}${t.cantidad_versiones ? ` &middot; ${t.cantidad_versiones} versiones` : ""}</div>${procesoHTML(t)}
     <div class="fila"><button class="b" data-a="abrir" data-p="${esc(t.final || t.carpeta_versiones || "")}">Ver en Videos editados</button>
@@ -322,6 +324,7 @@ function trabajosVista() {
     const a = b.dataset.a, id = b.dataset.id;
     if (a === "abrir") return api.abrir(b.dataset.p);
     if (a === "reint") await api.reintentar(id);
+    if (a === "solucionar") { const tj = (S.trabajos || []).find((x) => x.id === id) || {}; return solucionarError(tj.mensaje || tj.error || "", id); }
     if (a === "archivar") { const t = S.trabajos.find((x) => x.id === id), si = !t.archivado; if (si && !confirm("Seguro que lo queres archivar? Lo vas a encontrar en Archivados.")) return; await api.archivar(id, si); aviso(si ? "Archivado." : "Volvio a la lista."); }
     if (a === "eliminar") { if (!confirm("Seguro que lo queres eliminar? Se borra de EnClips. El video que ya esta en tu carpeta Videos editados no se toca.")) return;
       document.querySelectorAll("video").forEach((v) => { if (decodeURIComponent(v.currentSrc || v.src || "").includes(id)) { try { v.pause(); v.removeAttribute("src"); v.load(); } catch {} } });
@@ -801,7 +804,7 @@ function vCuentas(c) {
   c.innerHTML = `<h1>Instagram, YouTube y TikTok</h1><p class="sub"><b>La IA de EnClips te ayuda a conectar tus cuentas desde cero.</b> Vos solo iniciás sesión y tocás Permitir: la IA hace todo lo demás. Con eso EnClips publica tus videos y te muestra las métricas. Tu plan permite ${lim === 1 ? "1 cuenta por red" : lim + " cuentas"}.</p>
   <div class="tarjeta"><div class="cab"><div><h3>Instagram</h3><span class="sub" style="margin:0;font-size:13px">${ig.length ? "Conectado: " + ig.map((x) => "@" + esc(x.nombre)).join(", ") : "Usa tu Claude (con el conector gratis de Composio). Tarda unos minutos y es una sola vez."}</span></div><span class="pill ${ig.length ? "ok" : "av"}">${ig.length ? "Conectado" : "Falta conectar"}</span></div>
     ${chatIA(e)}
-    <div class="fila" style="margin-top:14px">${activo ? `<button class="s" data-concancel="1">Cancelar</button>` : `<button class="b" data-auto="instagram">${e && e.fase === "error" ? "Probar de nuevo" : ig.length ? "Conectar otra cuenta" : "Conectar Instagram con la IA"}</button><button class="s chico" data-directo="instagram" title="Si ya agregaste Composio en tu Claude">Ya tengo Composio en mi Claude</button>`}</div></div>
+    <div class="fila" style="margin-top:14px">${activo ? `<button class="s" data-concancel="1">Cancelar</button>` : `<button class="b" data-auto="instagram">${e && e.fase === "error" ? "Probar de nuevo" : ig.length ? "Conectar otra cuenta" : "Conectar Instagram con la IA"}</button><button class="s chico" data-directo="instagram" title="Si ya agregaste Composio en tu Claude">Ya tengo Composio en mi Claude</button>${e && e.fase === "error" ? `<button class="s chico" id="con-solucionar">Solucionar error</button>` : ""}`}</div></div>
   <div class="tarjeta"><div class="cab"><div><h3>YouTube</h3><span class="sub" style="margin:0;font-size:13px">${yt.length ? "Conectado: " + yt.map((x) => esc(x.nombre)).join(", ") : "Un clic: elegís tu cuenta de Google y tocás Permitir."}</span></div><span class="pill ${yt.length ? "ok" : "av"}">${yt.length ? "Conectado" : "Falta conectar"}</span></div>
     <p class="sub" style="margin:10px 0 0;font-size:13px">Si Google muestra "Google no verificó esta app", tocá <b>Configuración avanzada</b> &rarr; <b>Ir a EnClips</b>, marcá todas las casillas y <b>Continuar</b>. Es normal mientras Google termina de revisar EnClips.</p>
     <div class="fila" style="margin-top:14px"><button class="b" data-con="youtube" ${conectando ? "disabled" : ""}>${conectando === "youtube" ? "Esperando en el navegador..." : yt.length ? "Conectar otro canal" : "Conectar YouTube"}</button></div></div>
@@ -814,6 +817,7 @@ function vCuentas(c) {
   c.querySelectorAll("[data-con]").forEach((b) => (b.onclick = () => acc(async () => { conectando = b.dataset.con; vCuentas(c); try { await api.conectarRed(conectando); aviso("Cuenta conectada."); } catch (e) { conectando = null; await cargar(); vCuentas(c); throw e; } conectando = null; await cargar(); vCuentas(c); })));
   const arrancar = (directo) => acc(async () => { if (!directo && !confirm("Se abre una ventana dentro de EnClips. Vos solo iniciás sesión y tocás Permitir; la IA de EnClips hace el resto (usa un poco de tu plan de Claude, solo esta vez). ¿Seguimos?")) return; await api.conectarAuto("instagram", !!directo); conEst = { red: "instagram", fase: "abriendo", mensaje: "Abriendo la ventana...", vivo: [] }; vCuentas(c); seguirConexion(c); });
   c.querySelectorAll("[data-auto]").forEach((b) => (b.onclick = () => arrancar(false)));
+  const cso = $("#con-solucionar", c); if (cso) cso.onclick = () => solucionarError((e && (e.error || e.mensaje || ((e.mensajes || []).slice(-1)[0] || {}).texto)) || c.querySelector(".tarjeta").innerText.slice(0, 1500), null, "redes");
   c.querySelectorAll("[data-directo]").forEach((b) => (b.onclick = () => arrancar(true)));
   c.querySelectorAll("[data-concancel]").forEach((b) => (b.onclick = () => acc(async () => { await api.conexionCancelar(); conEst = await api.conexionEstado(); vCuentas(c); })));
   c.querySelectorAll("[data-quitar]").forEach((b) => (b.onclick = () => acc(async () => { await api.quitarCuenta(b.dataset.quitar); await cargar(); vCuentas(c); })));
@@ -1061,3 +1065,23 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 /* ---------- SUSCRIPCION en Mi plan (cancelar / reactivar, 0.4.8) ---------- */
 
+
+
+/* ---------- SOLUCIONAR ERROR (dueno, 2026-12-15): el Claude del usuario arregla su compu en segundo plano ---------- */
+async function solucionarError(error, id, clave) {
+  clave = clave || id || "general";
+  let m = document.getElementById("modal-rep"); if (!m) { m = document.createElement("div"); m.id = "modal-rep"; document.body.appendChild(m); }
+  const pintar = (e) => {
+    const fin = e && e.listo;
+    m.innerHTML = `<div class="mm-fondo"></div><div class="mm-caja" style="text-align:center"><h2>${!fin ? "Encontrando una solucion" : e.ok ? "Listo, lo arreglamos" : "No pudimos arreglarlo solos"}</h2>
+      <p class="sub">${!fin ? esc((e && e.etapa) || "Revisando el error") + "... Tu Claude esta revisando tu compu. Podes seguir usando EnClips." : esc(e.resumen || "")}${fin && e.ok && id ? " Ya lo estamos volviendo a hacer." : ""}</p>
+      ${!fin ? `<div style="height:8px;border-radius:8px;background:rgba(127,127,127,.25);overflow:hidden;margin:18px 0 4px"><div style="height:100%;width:${(e && e.pct) || 5}%;background:#A855F7;transition:width .6s"></div></div>` : ""}
+      <div class="fila" style="justify-content:center;margin-top:16px"><button class="s" id="rep-cerrar">${fin ? "Cerrar" : "Seguir en segundo plano"}</button>${fin && !e.ok ? `<button class="b" id="rep-reportar">Reportar error</button>` : ""}</div></div>`;
+    m.className = "abierto";
+    m.querySelector("#rep-cerrar").onclick = () => (m.className = "");
+    const rp = m.querySelector("#rep-reportar"); if (rp) rp.onclick = async () => { try { await api.repararReporte(error, id); aviso("Copiamos el detalle del error. Pegalo en el chat de soporte y lo arreglamos."); } catch { aviso("No pude copiar el detalle."); } };
+  };
+  let e; try { e = await api.repararIniciar(clave, String(error || ""), id || null); } catch { return aviso("Para usar Solucionar error, actualiza EnClips: toca la campanita y despues Buscar actualizaciones."); }
+  pintar(e);
+  const t = setInterval(async () => { try { e = await api.repararEstado(clave); } catch {} if (e && m.className === "abierto") pintar(e); if (!e || e.listo) { clearInterval(t); if (e && e.listo && m.className !== "abierto") aviso(e.ok ? "Arreglado: " + e.resumen : "No pudimos arreglar el error solos. Toca Solucionar error para ver el detalle.", !e.ok); if (typeof refrescar === "function") refrescar(true); } }, 1500);
+}
