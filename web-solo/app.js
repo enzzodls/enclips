@@ -4,7 +4,7 @@ const furl = (p) => window.__archivo(p);
 // Dos ediciones con el mismo codigo (dueno, 2026-12-10): EnClips x Business Boutique (web de siempre) y EnClips solo
 // (enclips-app.vercel.app, se compra en Whop a 49 USD). La solo lleva publicidad de Business Boutique.
 const SOLO = window.ENCLIPS_EDICION !== "bb"; // por defecto EnClips solo (49 USD); la web del programa pone "bb"
-const LINK_COMPRA = "https://whop.com/kanetucoach-gmail-com/enclips-solo/", LINK_BB = "https://whop.com/PENDIENTE_BB/";
+const LINK_COMPRA = "https://edicion.enzodelossantos.com/#planes", LINK_BB = "https://whop.com/PENDIENTE_BB/";
 const PROMO_BB = () => SOLO ? `<div class="tarjeta promo-bb" style="display:flex;gap:14px;align-items:center;border:1px solid #8644F4"><img src="bb.svg" style="width:40px"><div style="flex:1"><h3>Business Boutique</h3><p class="sub" style="margin:4px 0 0">Aprende el metodo completo para crecer tu marca personal solo con IA. EnClips viene incluido.</p></div><a class="btn" href="${LINK_BB}" target="_blank" rel="noopener">Conocer</a></div>` : "";
 let S = null, vista = "inicio", fase = "cargar", pasoTut = 0, hashInicio = "", hashVista = "";
 const FUENTES = ["Inter", "DM Sans", "Space Grotesk", "Montserrat", "Poppins", "Playfair Display", "Lora", "DM Serif Display", "Anton", "Oswald", "Raleway", "Archivo"];
@@ -187,6 +187,9 @@ function procesoHTML(t) {
   const pasos = vv.length ? `<div class="proc-tit">Lo que fue haciendo</div>${vv.map((v) => `<div class="lt-p">${esc(v.t)}</div>`).join("")}` : "";
   return `<details class="proceso" data-proc="${t.id}" ${PROC.has(t.id) ? "open" : ""}><summary>Mostrar detalle</summary>${ideas}${pasos}</details>`;
 }
+// revision automatica del video terminado (pausas, volumen, negro, congelado, b-roll, cara)
+function chequeoHTML(t) { const c = t.chequeo; if (!c || !(c.items || []).length) return ""; const mal = c.items.filter((i) => !i.ok).length;
+  return `<details class="chq"><summary>${mal ? `&#9888; Revision automatica: ${mal} cosa${mal > 1 ? "s" : ""} para mirar` : "&#10003; Revision automatica: todo bien"}</summary>${c.items.map((i) => `<div class="chq-it ${i.ok ? "ok" : "mal"}"><b>${i.ok ? "&#10003;" : "&#9888;"} ${esc(i.nombre)}</b> <span>${esc(i.detalle)}</span></div>`).join("")}</details>`; }
 function tarjetaTrabajo(t) {
   const th = miniTrabajo(t);
   if (t.pipeline === "cola" || t.pipeline === "trabajando") {
@@ -199,7 +202,7 @@ function tarjetaTrabajo(t) {
   }
   if (t.pipeline === "error" || t.estado === "error") return `<div class="tarjeta trab"><div class="fila" style="flex-wrap:nowrap">${th}<div style="flex:1;min-width:0"><div class="cab"><h3>${esc(t.nombre)}</h3><span class="fila" style="gap:6px;flex-wrap:nowrap"><span class="pill mal">No salio</span><button class="ico rojo" title="Eliminar" data-a="eliminar" data-id="${t.id}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></span></div><div class="sub" style="margin:6px 0">${esc(t.mensaje || t.error)}</div><div class="fila"><button class="b chico" data-a="reint" data-id="${t.id}">Reintentar</button><button class="s chico" data-a="solucionar" data-id="${t.id}">Solucionar error</button></div></div></div></div>`;
   if (t.pipeline === "listo" || t.estado === "terminado") return `<div class="tarjeta trab"><div class="fila" style="flex-wrap:nowrap">${th}<div style="flex:1;min-width:0"><div class="cab"><h3>${esc(t.nombre)}</h3><span class="fila" style="gap:6px;flex-wrap:nowrap"><span class="pill ok">Listo</span><button class="ico" title="${t.archivado ? "Desarchivar" : "Archivar"}" data-a="archivar" data-id="${t.id}">${t.archivado ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>` : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/></svg>`}</button><button class="ico rojo" title="Eliminar" data-a="eliminar" data-id="${t.id}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></span></div>
-    <div class="sub" style="margin:4px 0 10px">Estilo ${esc(nombreEstilo(t.estilo_elegido || t.estilo_final))}${t.plan_basico ? " &middot; armado con plan basico (Claude no respondio)" : ""}${t.cantidad_versiones ? ` &middot; ${t.cantidad_versiones} versiones` : ""}</div>${procesoHTML(t)}
+    <div class="sub" style="margin:4px 0 10px">Estilo ${esc(nombreEstilo(t.estilo_elegido || t.estilo_final))}${t.plan_basico ? " &middot; armado con plan basico (Claude no respondio)" : ""}${t.cantidad_versiones ? ` &middot; ${t.cantidad_versiones} versiones` : ""}</div>${procesoHTML(t)}${chequeoHTML(t)}
     <div class="fila"><button class="b" data-a="abrir" data-p="${esc(t.final || t.carpeta_versiones || "")}">Ver en Videos editados</button>
     ${(t.vers || []).length ? `<button class="s" data-a="verVers" data-id="${t.id}">${versAbiertas.has(t.id) ? "Ocultar variaciones &#9650;" : "Ver variaciones (" + t.vers.length + ") &#9660;"}</button>` : ""}
     ${S.plan.versiones && !puede("masVersiones") ? (t.carpeta_versiones ? bloqBtn("Hacer mas variaciones", "inicial", "Hacer mas variaciones") : `<button class="b" data-a="versiones" data-id="${t.id}">+ Hacer ${S.plan.versiones} variaciones</button>`) : S.plan.versiones ? `<button class="b" data-a="elegirVers" data-id="${t.id}">+ ${t.carpeta_versiones ? "Hacer mas variaciones" : "Hacer variaciones"}</button>` : bloqBtn("Hacer variaciones", "inicial", "Las variaciones para probar")}
@@ -217,8 +220,11 @@ function verVideoModal(ruta, titulo) {
   const esc_ = (e) => { if (e.key === "Escape") cerrar(); };
   m.onclick = (e) => { if (e.target === m || e.target.closest("[data-x]")) cerrar(); }; document.addEventListener("keydown", esc_); document.body.appendChild(m);
 }
+// puntaje de viralidad de cada clip (0-100): gancho, valor, emocion y cierre de 0 a 25
+const viralBadge = (t) => { if (t.puntaje_viral == null) return ""; const v = t.puntaje_viral, p = t.viral_partes || {}, col = v >= 80 ? "#30D158" : v >= 60 ? "#FFD60A" : "#FF9F0A";
+  return ` <span class="viral" style="--c:${col}" title="${esc((t.viral_motivo ? t.viral_motivo + " | " : "") + `Gancho ${p.gancho ?? "-"}/25 · Valor ${p.valor ?? "-"}/25 · Emocion ${p.emocion ?? "-"}/25 · Cierre ${p.cierre ?? "-"}/25`)}">&#128293; ${v}<small>/100</small>${t.ranking_clip ? ` <i>#${t.ranking_clip}</i>` : ""}</span>`; };
 function tarjetaRegistrado(t) {
-  return `<label class="reg"><input type="checkbox" data-sel="${t.id}" ${marcado.has(t.id) ? "checked" : ""}><span class="th-wrap">${miniTrabajo(t)}${t.video ? `<button class="th-play" data-play="${t.id}" title="Ver el video">&#9654;</button>` : ""}</span><span class="nombre">${esc(t.nombre)}<span class="notas-caja ${t.notas || notasAbiertas.has(t.id) ? "abierta" : ""}" data-caja="${t.id}"><button class="notas-btn" data-abrir="${t.id}">&#9998; ${t.notas ? "Tus notas" : "Agregar notas para la edicion"}</button><span class="notas-cuerpo"><textarea class="notas" data-notas="${t.id}" rows="2" placeholder="Contale a la IA que tener en cuenta en este video">${esc(t.notas || "")}</textarea><span class="chips">${["Sin musica", "Corta el principio", "Resalta la frase final", "Menos texto en pantalla", "Ritmo mas rapido"].map((x) => `<button class="chip" data-chip="${t.id}">${x}</button>`).join("")}</span></span></span></span><span class="rec-col"><button class="s chico" data-mc="${t.id}" data-v="${t.modo_clips ? 0 : 1}" title="Pasarlo a la otra pestana">${t.modo_clips ? "Pasar a Editar" : "Pasar a Sacar clips"}</button>${cajaRecursos(t)}<button class="s chico" data-a="quitar" data-id="${t.id}" title="Sacar de la lista">Sacar</button></span></label>`;
+  return `<label class="reg"><input type="checkbox" data-sel="${t.id}" ${marcado.has(t.id) ? "checked" : ""}><span class="th-wrap">${miniTrabajo(t)}${t.video ? `<button class="th-play" data-play="${t.id}" title="Ver el video">&#9654;</button>` : ""}</span><span class="nombre">${esc(t.nombre)}${viralBadge(t)}<span class="notas-caja ${t.notas || notasAbiertas.has(t.id) ? "abierta" : ""}" data-caja="${t.id}"><button class="notas-btn" data-abrir="${t.id}">&#9998; ${t.notas ? "Tus notas" : "Agregar notas para la edicion"}</button><span class="notas-cuerpo"><textarea class="notas" data-notas="${t.id}" rows="2" placeholder="Contale a la IA que tener en cuenta en este video">${esc(t.notas || "")}</textarea><span class="chips">${["Sin musica", "Corta el principio", "Resalta la frase final", "Menos texto en pantalla", "Ritmo mas rapido"].map((x) => `<button class="chip" data-chip="${t.id}">${x}</button>`).join("")}</span></span></span></span><span class="rec-col"><button class="s chico" data-mc="${t.id}" data-v="${t.modo_clips ? 0 : 1}" title="Pasarlo a la otra pestana">${t.modo_clips ? "Pasar a Editar" : "Pasar a Sacar clips"}</button>${cajaRecursos(t)}<button class="s chico" data-a="quitar" data-id="${t.id}" title="Sacar de la lista">Sacar</button></span></label>`;
 }
 let FOTO = undefined;
 function heroInicio() {
@@ -271,7 +277,7 @@ function inicio(c) {
 }
 function cajaRecursos(t) {
   const rs = (S.recursos || {})[t.id] || [];
-  return `<span class="rec" data-rec="${t.id}"><button class="s chico" data-recadd="${t.id}" title="Fotos, b-roll o clips para meter en este video">&#128206; Recursos${rs.length ? " (" + rs.length + ")" : ""}</button>${rs.length ? `<span class="rec-lista">${rs.map((r) => `<span class="rec-it" title="${esc(r.nombre)}">${/\.(mp4|mov|m4v|webm)$/i.test(r.nombre) ? `<video src="${furl(r.ruta)}#t=0.5" muted preload="metadata"></video>` : `<img src="${furl(r.ruta)}">`}<button data-recdel="${t.id}" data-n="${esc(r.nombre)}" title="Sacar">&times;</button></span>`).join("")}</span>` : ""}</span>`;
+  return `<button class="s chico" data-efx="${t.id}" title="Elegi efectos para este video">&#10024; Efectos${(t.efectos || []).length ? " (" + t.efectos.length + ")" : ""}</button> <span class="rec" data-rec="${t.id}"><button class="s chico" data-recadd="${t.id}" title="Fotos, b-roll o clips para meter en este video">&#128206; Recursos${rs.length ? " (" + rs.length + ")" : ""}</button>${rs.length ? `<span class="rec-lista">${rs.map((r) => `<span class="rec-it" title="${esc(r.nombre)}">${/\.(mp4|mov|m4v|webm)$/i.test(r.nombre) ? `<video src="${furl(r.ruta)}#t=0.5" muted preload="metadata"></video>` : `<img src="${furl(r.ruta)}">`}<button data-recdel="${t.id}" data-n="${esc(r.nombre)}" title="Sacar">&times;</button></span>`).join("")}</span>` : ""}</span>`;
 }
 // Modo rapido: estilo automatico + variaciones segun plan y compu + musica automatica (si hay canciones)
 const versRapido = () => Math.min(5, (S.plan || {}).versiones || 0);
@@ -285,7 +291,7 @@ async function editarYa(ids) {
 function pintarRegistrados() {
   const caja = $("#reg-caja"); if (!caja) return;
   if (document.activeElement && document.activeElement.matches(".notas")) return; // no borrar lo que estas escribiendo
-  const regs = S.trabajos.filter((t) => t.estado === "registrado" && !t.pipeline && !!t.modo_clips === (pestIni === "clips"));
+  const regs = S.trabajos.filter((t) => t.estado === "registrado" && !t.pipeline && !!t.modo_clips === (pestIni === "clips")).sort((a, b) => (b.puntaje_viral ?? -1) - (a.puntaje_viral ?? -1));
   regs.forEach((t) => { if (!pintarRegistrados.vistos.has(t.id)) { pintarRegistrados.vistos.add(t.id); marcado.add(t.id); } });
   caja.innerHTML = regs.length ? `<h2 style="margin:26px 0 12px">${pestIni === "clips" ? "Para sacar clips" : "Para editar"} (${regs.length})</h2><div class="tarjeta regs">${regs.map(tarjetaRegistrado).join("")}</div>
     <div class="fila" style="margin-bottom:8px"><button class="b grande" id="editar-ya" ${[...marcado].some((id) => regs.find((r) => r.id === id)) ? "" : "disabled"}>${pestIni === "clips" ? "&#9986; Sacar los clips" : "&#9889; Editar paso a paso"}${costo(costoDe([...marcado].filter((id) => regs.find((r) => r.id === id)), pestIni))}</button>${pestIni === "clips" || !versRapido() ? "" : `<button class="b" id="editar-ya5" ${[...marcado].some((id) => regs.find((r) => r.id === id)) ? "" : "disabled"}>&#9889; Editar mi video en ${versRapido()} estilos distintos</button>`}${pestIni === "clips" ? `<button class="s" id="solo-clips" ${[...marcado].some((id) => regs.find((r) => r.id === id)) ? "" : "disabled"}>&#9986; Solo sacar los clips${costo(costoDe([...marcado].filter((id) => regs.find((r) => r.id === id)), "solo"))}</button>` : ""}<button class="s" id="sig-estilo" ${[...marcado].some((id) => regs.find((r) => r.id === id)) ? "" : "disabled"}>Elegir yo el estilo, las variaciones y la musica</button>${claudeOk() ? "" : '<span class="pill av">Claude sin conectar</span><button class="s chico" id="irclaude">Conectar</button>'}</div><p class="sub" id="rap-info" style="font-size:12.5px;margin:0 0 8px"></p>` : "";
@@ -301,6 +307,7 @@ function pintarRegistrados() {
   const ya5 = $("#editar-ya5"); if (ya5) ya5.remove();
   const nRap = $("#rap-info"); if (nRap) nRap.textContent = pestIni === "clips" ? `EnClips busca los mejores momentos (1 clip cada 2 minutos de video, hasta 10), a cada clip le elige el estilo y salen ${versRapido()} variaciones de cada uno.` : `"Editar mi video": EnClips elige el mejor estilo y te lo devuelve editado. "En ${versRapido()} estilos distintos": ademas te da el mismo video editado de ${versRapido()} formas diferentes (variaciones), para probar cual funciona mejor${(S.musica || []).length ? ", con musica (y una copia sin musica)" : ""}.`;
   caja.querySelectorAll("[data-mc]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); acc(async () => { await api.modoClips(b.dataset.mc, b.dataset.v === "1"); marcado.delete(b.dataset.mc); await cargar(); pintarRegistrados(); aviso(b.dataset.v === "1" ? "Lo pasaste a Sacar clips." : "Lo pasaste a Editar."); }); }));
+  caja.querySelectorAll("[data-efx]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); bibliotecaEfectos(b.dataset.efx); }));
   caja.querySelectorAll("[data-recadd]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); acc(async () => { const n = await api.recursosAgregar(b.dataset.recadd); if (n) aviso(n + " recurso" + (n > 1 ? "s" : "") + " agregado" + (n > 1 ? "s" : "") + ". Claude los va a ubicar en el video."); await cargar(); pintarRegistrados(); }); }));
   caja.querySelectorAll("[data-recdel]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); acc(async () => { await api.recursosQuitar(b.dataset.recdel, b.dataset.n); await cargar(); pintarRegistrados(); }); }));
   caja.querySelectorAll("[data-rec]").forEach((z) => { z.ondragover = (e) => { e.preventDefault(); e.stopPropagation(); z.classList.add("sobre"); }; z.ondragleave = () => z.classList.remove("sobre");
@@ -474,9 +481,45 @@ const sel = {};
 function estilos(c) {
   const ok = new Set(S.permitidos);
   const lista = S.estilos.filter(pasaFiltro).sort((a, b) => (b.viral ? 1 : 0) - (a.viral ? 1 : 0));
-  c.innerHTML = `<h1>Estilos</h1><p class="sub">${S.estilos.length} estilos. ${S.plan ? `Con tu plan ${S.plan.nombre} usas ${S.estilos.filter((e) => e.variantes.some((v) => ok.has(v.id))).length}.` : ""} Cada estilo trae 3 variaciones: pasa el mouse por las miniaturas para verlas o toca "Ver grande".</p>${chipsEstilos()}<div class="est-grid" id="cat"></div>`;
+  if (modoGaleria) return galeriaEstilos(c, lista);
+  c.innerHTML = `<h1>Estilos</h1><span style="float:right;display:flex;gap:8px"><button class="s chico" id="ver-efx">&#10024; Biblioteca de efectos</button><button class="s chico" id="modo-gal">&#9654; Galeria en movimiento</button></span><p class="sub">${S.estilos.length} estilos. ${S.plan ? `Con tu plan ${S.plan.nombre} usas ${S.estilos.filter((e) => e.variantes.some((v) => ok.has(v.id))).length}.` : ""} Cada estilo trae 3 variaciones: pasa el mouse por las miniaturas para verlas o toca "Ver grande".</p>${chipsEstilos()}<div class="est-grid" id="cat"></div>`;
   $("#cat").innerHTML = lista.map((e) => { const libre = e.variantes.some((v) => ok.has(v.id)); return tarjEstilo(e, e.variantes, sel[e.id] || e.variantes[0].id, { bloq: !libre }); }).join("") || '<p class="sub">No hay estilos de este tipo.</p>';
   ligarEstilos(c, (e, v) => { sel[e] = v; estilos(c); }, () => estilos(c));
+  $("#modo-gal").onclick = () => { modoGaleria = true; estilos(c); };
+  $("#ver-efx").onclick = () => bibliotecaEfectos(null);
+}
+// Biblioteca de efectos (2026-12-17): efectos sueltos que se piden sin cambiar el estilo. Con id de video, se eligen para ese video.
+let EFECTOS = null;
+async function bibliotecaEfectos(id) {
+  EFECTOS = EFECTOS || (await api.efectosLista());
+  const t = id ? S.trabajos.find((x) => x.id === id) : null, elegidos = new Set((t && t.efectos) || []);
+  const caja = document.createElement("div"); caja.className = "lightbox";
+  const pintar = () => { caja.innerHTML = `<div class="lb-in"><button class="lb-x" title="Cerrar">&times;</button><h2>Biblioteca de efectos</h2><p class="sub">${t ? `Elegi hasta 8 efectos para <b>${esc(t.nombre)}</b>. EnClips los pone donde lo que decis tenga que ver, nunca encima de tu cara.` : "Efectos sueltos que podes pedir en cualquier video, sin cambiar el estilo. Se eligen desde cada video con el boton Efectos."}</p>
+    <div class="efx-grid">${EFECTOS.map((e) => `<button class="efx ${elegidos.has(e.id) ? "sel" : ""}" data-e="${e.id}" ${t ? "" : "disabled"}><span class="efx-ic">${e.icono}</span><b>${esc(e.nombre)}</b><span>${esc(e.que_hace)}</span></button>`).join("")}</div>
+    ${t ? `<div class="fila" style="margin-top:14px"><button class="b" id="efx-ok">Guardar (${elegidos.size})</button><button class="s" id="efx-no">Sin efectos</button></div>` : ""}</div>`;
+    caja.querySelector(".lb-x").onclick = () => caja.remove();
+    caja.querySelectorAll(".efx[data-e]").forEach((b) => (b.onclick = () => { const k = b.dataset.e; if (elegidos.has(k)) elegidos.delete(k); else if (elegidos.size < 8) elegidos.add(k); else return aviso("Hasta 8 efectos por video.", true); pintar(); }));
+    const ok = caja.querySelector("#efx-ok"); if (ok) ok.onclick = () => acc(async () => { await api.efectos(id, [...elegidos]); caja.remove(); aviso(elegidos.size ? "Listo: EnClips va a usar esos efectos." : "Sin efectos para este video."); await cargar(); });
+    const no = caja.querySelector("#efx-no"); if (no) no.onclick = () => { elegidos.clear(); pintar(); };
+  };
+  pintar(); caja.onclick = (e) => { if (e.target === caja) caja.remove(); }; document.body.appendChild(caja);
+}
+// Galeria en movimiento (2026-12-17): todas las variaciones reproduciendose a la vez, con su nombre abajo.
+// Solo suenan (se reproducen) las que se ven en pantalla, hasta 18 a la vez, para no trabar la compu.
+let modoGaleria = false, OBS_GAL = null;
+function galeriaEstilos(c, lista) {
+  const ok = new Set(S.permitidos), vs = lista.flatMap((e) => e.variantes.filter((v) => v.formato !== "h").map((v) => ({ e, v })));
+  c.innerHTML = `<h1>Galeria en movimiento</h1><button class="s chico" id="modo-gal" style="float:right">&#9638; Volver al catalogo</button><p class="sub">${vs.length} variaciones verticales en movimiento. Toca una para verla grande y elegirla.</p>${chipsEstilos()}
+    <div class="galeria">${vs.map(({ e, v }) => `<figure class="gal-it ${ok.has(v.id) ? "" : "bloq"}" data-grande="${e.id}"><video class="gv" poster="estilos/${v.img}" data-vid="estilos/vid/${v.id}.mp4" muted loop playsinline preload="none"></video><figcaption><i class="${e.nuevo ? "nuevo" : ""}"></i>${esc(e.nombre)} <span>${esc(v.nombre || "")}</span></figcaption></figure>`).join("")}</div>`;
+  c.querySelectorAll("[data-cat]").forEach((b) => (b.onclick = () => { filtroEst = b.dataset.cat; estilos(c); }));
+  c.querySelectorAll("[data-grande]").forEach((b) => (b.onclick = () => verGrande(b.dataset.grande)));
+  $("#modo-gal").onclick = () => { modoGaleria = false; estilos(c); };
+  if (OBS_GAL) OBS_GAL.disconnect();
+  const vivos = new Set();
+  OBS_GAL = new IntersectionObserver((es) => es.forEach((x) => { const v = x.target;
+    if (x.isIntersecting) { if (vivos.size >= 18) { const a = vivos.values().next().value; a.pause(); vivos.delete(a); } if (!v.getAttribute("src")) v.src = v.dataset.vid; vivos.add(v); v.play().catch(() => {}); }
+    else { v.pause(); vivos.delete(v); } }), { threshold: 0.2 });
+  c.querySelectorAll("video.gv").forEach((v) => { v.onerror = () => v.removeAttribute("src"); OBS_GAL.observe(v); });
 }
 
 /* ---------- MARCA ---------- */
@@ -623,11 +666,22 @@ function vClaude(c) {
 }
 
 /* ---------- MIS VIDEOS: crudos y editados adentro de la app ---------- */
+// Medidor (2026-12-17): cuanto produce EnClips, medido con los tiempos reales de cada edicion (inicio y fin).
+function medidorHTML() {
+  const hechos = S.trabajos.filter((t) => t.t_inicio && t.t_fin && t.t_fin > t.t_inicio && t.estado === "terminado");
+  if (!hechos.length) return "";
+  const min = (ms) => { const m = ms / 60000; return m < 60 ? Math.max(1, Math.round(m)) + " min" : (m / 60).toFixed(1).replace(".", ",") + " h"; };
+  const dur = hechos.map((t) => t.t_fin - t.t_inicio), total = dur.reduce((a, b) => a + b, 0), semana = Date.now() - 7 * 864e5;
+  const vers = S.trabajos.reduce((a, t) => a + (t.cantidad_versiones || 0), 0), clips = S.trabajos.filter((t) => t.de_clips).length;
+  const porHora = (hechos.length / (total / 36e5)).toFixed(1).replace(".", ",");
+  const caja = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
+  return `<div class="tarjeta medidor"><h3>&#9201; Medidor de EnClips</h3><div class="med-grid">${caja(hechos.length, "videos editados")}${caja(hechos.filter((t) => t.t_fin > semana).length, "esta semana")}${caja(min(total / hechos.length), "promedio por video")}${caja(min(Math.min(...dur)), "el mas rapido")}${caja(porHora, "videos por hora")}${caja(min(total), "trabajo total de EnClips")}${vers ? caja(vers, "variaciones") : ""}${clips ? caja(clips, "clips sacados") : ""}</div><p class="sub" style="margin:8px 0 0;font-size:12px">Medido con el tiempo real de cada edicion en tu compu, desde que tocaste Editar hasta que quedo listo.</p></div>`;
+}
 let pestVid = "editados";
 async function vVideos(c) {
   const d = await api.misVideos(), cal = (await api.calificaciones().catch(() => ({}))) || {}, l = pestVid === "crudos" ? d.crudos : d.editados, carp = pestVid === "crudos" ? d.carpetaCrudos : d.carpetaEditados;
   const tam = (b) => (b > 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.round(b / 1e6) + " MB"), fch = (ms) => new Date(ms).toLocaleDateString("es-AR", { day: "numeric", month: "short" });
-  c.innerHTML = `<h1>Mis videos</h1><p class="sub">Los mismos videos de tus carpetas del Escritorio, aca adentro.</p>
+  c.innerHTML = `<h1>Mis videos</h1><p class="sub">Los mismos videos de tus carpetas del Escritorio, aca adentro.</p>${medidorHTML()}
   <div class="chips" style="margin-bottom:16px"><button class="chip ${pestVid === "editados" ? "act" : ""}" data-pv="editados">Editados (${d.editados.length})</button><button class="chip ${pestVid === "crudos" ? "act" : ""}" data-pv="crudos">Crudos (${d.crudos.length})</button>${carp ? `<button class="s chico" data-carp="${esc(carp)}" style="margin-left:auto">Abrir la carpeta</button>` : ""}</div>
   ${l.length ? `<div class="vid-grid">${l.map((v) => `<div class="vid-tarj"><video src="${furl(v.ruta)}#t=1" preload="metadata" muted playsinline class="vt"></video><div class="vid-cuerpo"><b title="${esc(v.nombre)}">${esc(v.nombre.replace(/\.\w+$/, ""))}</b><span class="sub" style="font-size:12px;margin:0">${fch(v.fecha)} &middot; ${tam(v.peso)}${v.version ? " &middot; version" : ""}${v.sinMusica ? " &middot; sin musica" : ""}</span>
     ${pestVid === "editados" ? califHtml(v.ruta, cal) : ""}

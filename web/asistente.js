@@ -124,12 +124,40 @@ function pasoCortes() {
       <div class="as-video chico"><video id="as-player" src="${furl(AS.d.video)}" controls playsinline></video></div>
       <label class="as-check"><input type="checkbox" id="as-saltar" ${AS.saltar === false ? "" : "checked"}> Saltear lo cortado al reproducir</label>
       <div class="fila" style="margin-top:12px"><button class="s chico" id="as-reset">Volver a lo que propuso EnClips</button><button class="s chico" id="as-nada">No cortar ninguna palabra</button></div></div>
-      <div class="as-texto" id="as-texto">${html}</div></div>`,
+      <div class="as-texto" id="as-texto">${html}</div></div>
+      <div class="as-cuadros-caja"><h3>Cada corte, cuadro por cuadro</h3><p class="sub" style="margin:0 0 10px">Como queda la imagen justo antes y justo despues de cada corte. Toca un cuadro para verlo en el video, o "Devolver" si ese corte no te gusta.</p><div class="as-cuadros" id="as-cuadros"></div></div>`,
     pie: pieAs("Siguiente: lo que queres transmitir"),
   };
 }
+// tramos cortados seguidos = un corte (las palabras marcadas que se tocan van juntas)
+function gruposCorte() {
+  const ws = AS.d.words || [], idx = [...AS.quitar].sort((a, b) => a - b), g = [];
+  for (const i of idx) { const w = ws[i]; if (!w) continue; const u = g[g.length - 1]; if (u && i === u.fin + 1) { u.fin = i; u.e = w.e; u.txt += " " + w.w; } else g.push({ ini: i, fin: i, s: w.s, e: w.e, txt: w.w }); }
+  return g;
+}
+// saca los cuadros en el navegador con un video oculto (sin pedirle nada al motor)
+async function cuadrosCortes() {
+  const caja = document.getElementById("as-cuadros"); if (!caja) return;
+  const gs = gruposCorte().slice(0, 40), mot = (AS.d.analisis && AS.d.analisis.motivos) || {};
+  if (!gs.length) { caja.innerHTML = '<p class="sub">No hay cortes de palabras: solo se sacan los silencios largos.</p>'; return; }
+  caja.innerHTML = gs.map((g, k) => `<div class="as-cq" data-g="${k}"><div class="as-cq-img"><canvas data-c="${k}a"></canvas><span>&rarr;</span><canvas data-c="${k}b"></canvas></div><div class="as-cq-tx"><b>${mmss(g.s)}</b> ${esc(TIPO_CORTE[mot[g.ini]] || "corte")}: <s>${esc(g.txt.slice(0, 70))}</s></div><button class="s chico" data-dev="${k}">Devolver</button></div>`).join("");
+  caja.onclick = (e) => { const d = e.target.closest("[data-dev]"); const pl = document.getElementById("as-player");
+    if (d) { const g = gs[+d.dataset.dev]; for (let i = g.ini; i <= g.fin; i++) AS.quitar.delete(i); return pintarAs(); }
+    const q = e.target.closest("[data-g]"); if (q && pl) { pl.currentTime = Math.max(0, gs[+q.dataset.g].s - 1.5); pl.play().catch(() => {}); } };
+  const v = document.createElement("video"); v.crossOrigin = "anonymous"; v.muted = true; v.preload = "auto"; v.src = furl(AS.d.video);
+  const ir = (t) => new Promise((ok) => { const f = () => { v.removeEventListener("seeked", f); ok(); }; v.addEventListener("seeked", f); v.currentTime = Math.max(0, t); setTimeout(f, 4000); });
+  await new Promise((ok) => { v.onloadeddata = ok; v.onerror = ok; setTimeout(ok, 8000); });
+  const yo = (cuadrosCortes.vuelta = (cuadrosCortes.vuelta || 0) + 1);
+  for (let k = 0; k < gs.length; k++) for (const [lado, t] of [["a", gs[k].s - 0.06], ["b", gs[k].e + 0.06]]) {
+    if (yo !== cuadrosCortes.vuelta) return; await ir(t);
+    const cv = caja.querySelector(`[data-c="${k}${lado}"]`); if (!cv || !v.videoWidth) continue;
+    const h = 96, w = Math.round((v.videoWidth / v.videoHeight) * h); cv.width = w; cv.height = h;
+    try { cv.getContext("2d").drawImage(v, 0, 0, w, h); } catch {}
+  }
+}
 function ligarCortes(c) {
   const tx = document.getElementById("as-texto"); if (!tx) return;
+  cuadrosCortes();
   const pl = document.getElementById("as-player"), ws = AS.d.words || [];
   tx.onclick = (e) => { const s = e.target.closest("[data-w]"); if (!s) return; const i = +s.dataset.w;
     const ids = e.shiftKey && AS.ult != null ? Array.from({ length: Math.abs(i - AS.ult) + 1 }, (_, k) => Math.min(i, AS.ult) + k) : [i];
