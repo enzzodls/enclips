@@ -130,6 +130,18 @@ async function pintarTikTok() {
 }
 
 /* Competencia: directos y aspiracionales + analista cada X dias */
+
+// Tablero de competencia (tanda 3): baja los videos publicos de cada competidor y muestra que formato y que gancho le funciona (vistas vs su mediana)
+async function pintarTableroComp() {
+  const box = document.getElementById("comp-tab"); if (!box) return; const t = await api.competenciaTablero(AGC.marca), F = t.filas || [];
+  const barra = (g) => `<div class="fila" style="gap:8px;margin:3px 0;font-size:13px"><span style="min-width:120px">${esc(g.nombre)}</span><span style="flex:1;background:rgba(255,255,255,.06);border-radius:6px;height:14px;position:relative"><span style="position:absolute;inset:0 auto 0 0;width:${Math.min(100, g.vecesMediana * 33)}%;background:var(--acento,#B9F23B);border-radius:6px"></span></span><span style="min-width:150px">x${String(g.vecesMediana).replace(".", ",")} &middot; ${g.videos} videos &middot; ${g.ganadores} ganadores</span></div>`;
+  box.innerHTML = `<div class="tarjeta"><div class="cab"><div><h3>Que le funciona a tu competencia</h3><span class="sub" style="margin:0;font-size:13px">Cada video contra la mediana de vistas de su propia cuenta: x2 o mas = ganador. Solo datos publicos.${t.fecha ? " &middot; " + new Date(t.fecha).toLocaleString("es-AR") : ""}</span></div><button class="s" id="comp-bajar" ${t.bajando ? "disabled" : ""}>${t.bajando ? '<span class="spin"></span>' + esc(t.fase || "Bajando...") : F.length ? "Actualizar" : "Bajar sus videos"}</button></div>
+    ${t.error ? `<p class="sub as-mal">${esc(t.error)}</p>` : ""}${(t.notas || []).length ? `<p class="sub" style="font-size:12px">${t.notas.map(esc).join(" &middot; ")}</p>` : ""}
+    ${F.length ? `<div class="fila" style="align-items:flex-start;gap:24px;margin-top:10px"><div style="flex:1;min-width:280px"><h4 style="margin:0 0 6px">Por formato</h4>${(t.porTipo || []).map(barra).join("")}</div><div style="flex:1;min-width:280px"><h4 style="margin:0 0 6px">Por duracion</h4>${(t.porLargo || []).filter((g) => g.nombre).map(barra).join("")}</div></div>
+    <h4 style="margin:16px 0 6px">Ganchos ganadores</h4><div style="overflow:auto"><table style="width:100%;font-size:13px;border-collapse:collapse"><tr style="opacity:.6;text-align:left"><th>x mediana</th><th>Gancho</th><th>Formato</th><th>Quien</th><th>Vistas</th></tr>${(t.ganadores || []).map((f) => `<tr style="border-top:1px solid rgba(255,255,255,.08)"><td><b>x${String(f.veces).replace(".", ",")}</b></td><td>${f.link ? `<a href="#" data-l="${esc(f.link)}">${esc(f.gancho || f.titulo || "-")}</a>` : esc(f.gancho || "-")}</td><td>${esc(f.tipo)}${f.largo ? " &middot; " + esc(f.largo) : ""}</td><td>${esc(f.competidor)} &middot; ${esc(f.red)}</td><td>${Number(f.vistas).toLocaleString("es-AR")}</td></tr>`).join("") || '<tr><td colspan="5" class="sub">Ningun video llega a x2 todavia.</td></tr>'}</table></div>` : `<p class="sub">Toca "Bajar sus videos": en un par de minutos ves sus mejores ganchos y formatos, sin gastar.</p>`}</div>`;
+  box.querySelectorAll("[data-l]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); api.abrirLink(a.dataset.l); }));
+  document.getElementById("comp-bajar").onclick = () => acc(async () => { await api.competenciaBajar(AGC.marca); const iv = setInterval(async () => { const x = await api.competenciaTablero(AGC.marca); if (!document.getElementById("comp-tab")) return clearInterval(iv); if (!x.bajando) { clearInterval(iv); pintarTableroComp(); } else { const b = document.getElementById("comp-bajar"); if (b) b.innerHTML = '<span class="spin"></span>' + esc(x.fase || "Bajando..."); } }, 4000); pintarTableroComp(); });
+}
 async function pintarCompetencia() {
   const box = document.getElementById("agc-comp"); if (!box) return;
   const e = await api.competencia(AGC.marca), L = e.lista || [];
@@ -142,7 +154,9 @@ async function pintarCompetencia() {
       <button class="s" id="comp-guardar">Guardar</button>
       <button class="b" id="comp-analizar" ${e.analizando ? "disabled" : ""}>${e.analizando ? '<span class="spin"></span>' + esc(e.fase || "Analizando...") : "Analizar ahora"}</button></div>
     ${e.error ? `<p class="sub as-mal">${esc(e.error)}</p>` : ""}
+    <div id="comp-tab"></div>
     ${e.informe ? `<div class="tarjeta"><div class="sub" style="margin:0 0 8px">Ultimo informe${e.ultimo ? " &middot; " + new Date(e.ultimo).toLocaleDateString("es-AR") : ""}${e.frecuenciaDias ? ` &middot; el proximo sale solo en ${e.frecuenciaDias} dias` : ""}</div><div class="agc-manual">${mdHtml(e.informe)}</div></div>` : `<p class="sub">Todavia no hay informe. Agrega a tu competencia y toca Analizar ahora.</p>`}`;
+  pintarTableroComp();
   const leerL = () => [...box.querySelectorAll(".comp-it")].map((r) => Object.fromEntries([...r.querySelectorAll("[data-k]")].map((x) => [x.dataset.k, x.value]))).filter((c) => c.nombre.trim());
   const guardarC = (silencio) => api.competenciaGuardar(AGC.marca, { lista: leerL(), frecuenciaDias: +document.getElementById("comp-frec").value }).then(() => { if (!silencio) aviso("Guardado."); });
   document.getElementById("comp-mas").onclick = () => { document.getElementById("comp-lista").insertAdjacentHTML("beforeend", fila({ nombre: "", tipo: "directo", instagram: "", tiktok: "", youtube: "", web: "" }, box.querySelectorAll(".comp-it").length)); };
