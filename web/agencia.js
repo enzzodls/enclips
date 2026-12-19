@@ -1,6 +1,17 @@
 /* ===== "Tu agencia" (0.6): reemplaza "Mi marca". Todo lo que una agencia sabria de la marca + el manual que lee el editor ===== */
 let AGC = { marca: "principal", d: null, sec: "negocio", sub: "metricas" };
-const SECCIONES_AGC = [["negocio", "Tu negocio", "1f4bc.png"], ["voz", "Tu voz y tus videos", "1f399-fe0f.png"], ["referencias", "Referencias", "1f3af.png"], ["identidad", "Identidad visual", "1f3a8.png"], ["manual", "Manual de tu marca", "1f4d8.png"], ["competencia", "Competencia", "1f94a.png"], ["instagram", "Instagram", "1f4f8.png"], ["youtube", "YouTube", "1f3a5.png"], ["tiktok", "TikTok", "1f3b5.png"]];
+const SECCIONES_AGC = [["negocio", "Tu negocio", "1f4bc.png"], ["voz", "Tu voz y tus videos", "1f399-fe0f.png"], ["referencias", "Referencias", "1f3af.png"], ["identidad", "Identidad visual", "1f3a8.png"], ["manual", "Manual de tu marca", "1f4d8.png"], ["competencia", "Competencia", "1f94a.png"]];
+const REDES_AGC = [["instagram", "Instagram", "1f4f8.png"], ["youtube", "YouTube", "1f3a5.png"], ["tiktok", "TikTok", "1f3b5.png"]];
+// 0.17.3: Mi marca como pasos (contale de vos -> lo que arma EnClips); las redes pasan a su propia seccion
+const PASOS_MARCA = [["Contale de vos", ["negocio", "voz", "referencias", "identidad"]], ["Lo que arma EnClips", ["manual", "competencia"]]];
+const SUB_PASO = { negocio: "Preguntas de agencia", voz: "Redes y videos tuyos", referencias: "Videos que te gustan", identidad: "Colores, letras y logo", manual: "Lo lee tu editor", competencia: "Que les funciona" };
+function pasoHecho(k, d) { const r = d.respuestas || {}; if (k === "negocio") return d.preguntas.length > 0 && d.preguntas.every(([q]) => String(r[q] || "").trim()); if (k === "voz") return d.propios.length > 0; if (k === "referencias") return d.referencias.length > 0; if (k === "identidad") { const m = (S.marcas || []).find((x) => x.id === AGC.marca) || S.marca; return !!(m && m.colores); } if (k === "manual") return !!d.manual; return false; }
+function vRedes(c) {
+  if (!REDES_AGC.some(([k]) => k === AGC.sec)) AGC.sec = "instagram";
+  c.innerHTML = `<h1>Redes</h1><p class="sub">Metricas, ideas y publicacion de cada red.</p><div class="agc-tabs">${REDES_AGC.map(([k, n, ic]) => `<button class="${AGC.sec === k ? "act" : ""}" data-sec="${k}"><img src="${emo(ic)}" alt="">${n}</button>`).join("")}</div><div class="tarjeta" id="agc-cuerpo">${cuerpoAgc(AGC.d || { preguntas: [], respuestas: {}, links: {}, referencias: [], propios: [] })}</div>`;
+  c.querySelectorAll("[data-sec]").forEach((b) => (b.onclick = () => { AGC.sec = b.dataset.sec; vRedes(c); }));
+  c.querySelectorAll("[data-sub]").forEach((b) => (b.onclick = () => { AGC.sub = b.dataset.sub; vRedes(c); }));
+}
 // redes dentro de Tu agencia: ideas, publicar y metricas (las pantallas de siempre, ahora aca adentro)
 // carruseles de referencia (0.8.2): cada uno es UNA ficha con su portada y la cantidad de slides, nunca todas las imagenes sueltas
 function fichasCar(xs) { return `<div class="as-thumbs car-refs">${xs.map((x) => `<div class="as-th car-ref" ${x.carpeta ? `data-carp="${esc(x.carpeta)}" title="Abrir la carpeta"` : ""}><img src="${furl(x.ruta)}" loading="lazy"><span>&#128193; ${x.cantidad} slide${x.cantidad === 1 ? "" : "s"}</span><button data-q="referencias/carruseles" data-n="${esc(x.nombre)}" title="Sacar">&times;</button></div>`).join("")}</div>`; }
@@ -12,16 +23,19 @@ const emo = (f) => (S && S.emojiDir ? S.emojiDir.replace(/\/$/, "") + "/" : "") 
 vMarca = async function (c) {
   const agencia = S.plan && S.plan.cuentas > 1, ms = S.marcas || [{ id: "principal", nombre: "Mi marca" }];
   if (!ms.some((m) => m.id === AGC.marca)) AGC.marca = "principal";
+  if (!SECCIONES_AGC.some(([k]) => k === AGC.sec)) AGC.sec = "negocio";
   try { AGC.d = await api.agencia(AGC.marca); } catch (e) { AGC.d = { preguntas: [], respuestas: {}, links: {}, referencias: [], propios: [], manual: "" }; }
   const d = AGC.d, r = d.respuestas || {}, hechas = Object.values(r).filter((x) => String(x || "").trim()).length;
   const progreso = Math.round(((hechas / Math.max(1, d.preguntas.length)) * 0.4 + (d.propios.length ? 0.2 : 0) + (d.referencias.length ? 0.2 : 0) + (d.manual ? 0.2 : 0)) * 100);
-  c.innerHTML = `<h1>Mi marca</h1><p class="sub">Todo lo que un editor tiene que saber de tu marca personal. Cuanto mas le contas, mejor edita: EnClips arma un manual de tu marca y lo lee antes de cada video, como un editor que conoce tu negocio de memoria.</p>
+  const nom = (ms.find((x) => x.id === AGC.marca) || ms[0] || {}).nombre || "Mi marca", orden = PASOS_MARCA.flatMap((g) => g[1]), sigK = orden[orden.indexOf(AGC.sec) + 1], NS = Object.fromEntries(SECCIONES_AGC.map(([k, n, ic]) => [k, [n, ic]])); let nro = 0;
+  c.innerHTML = `<div class="mm-cab"><div class="mm-av">${esc(nom.slice(0, 1).toUpperCase())}</div><div class="mm-tit"><h1>Mi marca</h1><p class="sub">Lo que tu editor sabe de vos. EnClips arma un manual con esto y lo lee antes de cada video.</p></div>
+    <div class="mm-anillo"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--borde)" stroke-width="4"/><circle cx="18" cy="18" r="15" fill="none" stroke="#16A34A" stroke-width="4" stroke-linecap="round" stroke-dasharray="94.2" stroke-dashoffset="${(94.2 * (1 - progreso / 100)).toFixed(1)}" transform="rotate(-90 18 18)"/></svg><div><b>${progreso}%</b><span>EnClips te conoce</span></div></div></div>
     ${agencia ? `<div class="tabs">${ms.map((x) => `<button class="tab ${x.id === AGC.marca ? "act" : ""}" data-m="${x.id}">${esc(x.nombre || x.id)}</button>`).join("")}<span class="fila" style="gap:8px"><input id="nm" placeholder="Nombre del cliente" style="width:190px"><button class="s chico" id="nueva">Agregar marca</button><button class="s chico" id="ren-marca">Cambiar nombre</button>${ms.length > 1 ? '<button class="s chico" id="borrar-marca" style="color:#ef4444">Borrar esta marca</button>' : ""}</span></div>` : `<div class="fila" style="gap:10px;margin:0 0 14px"><b style="font-size:17px">${esc((ms[0] || {}).nombre || "Mi marca")}</b><button class="s chico" id="ren-marca">Cambiar nombre</button></div>`}
-    <div class="resumen agc-res"><div class="res-it"><span>EnClips te conoce</span><b>${progreso}<sup>%</sup></b><img class="obj3d" src="${emo("1f9e0.png")}"></div>
-      <div class="res-it"><span>Videos tuyos analizados</span><b>${d.propios.length}</b><img class="obj3d" src="${emo("1f3ac.png")}" style="animation-delay:-2s"></div>
-      <div class="res-it"><span>Referencias guardadas</span><b>${d.referencias.length}</b><img class="obj3d" src="${emo("1f3af.png")}" style="animation-delay:-4s"></div></div>
-    <div class="agc-tabs">${SECCIONES_AGC.map(([k, n, ic]) => `<button class="${AGC.sec === k ? "act" : ""}" data-sec="${k}"><img src="${emo(ic)}" alt="">${n}</button>`).join("")}</div>
-    <div class="tarjeta" id="agc-cuerpo">${cuerpoAgc(d)}</div>`;
+    <div class="mm-lay"><aside class="mm-pasos">${PASOS_MARCA.map(([g, ks]) => `<div class="mm-grupo">${g}</div>` + ks.map((k) => { nro++; const ok = pasoHecho(k, d); return `<button class="mm-paso ${AGC.sec === k ? "act" : ""} ${ok ? "ok" : ""}" data-sec="${k}"><span class="n">${ok ? "&#10003;" : nro}</span><span><b>${NS[k][0]}</b><small>${SUB_PASO[k]}</small></span></button>`; }).join("")).join("")}
+      <div class="mm-mini"><span>${d.propios.length} videos tuyos</span><span>${d.referencias.length} referencias</span></div></aside>
+    <section><div class="tarjeta mm-panel" id="agc-cuerpo">${cuerpoAgc(d)}<div class="mm-pie"><span class="mm-guard" id="mm-guard">&#10003; Guardado</span>${sigK ? `<button class="b" data-sig="${sigK}">Siguiente: ${NS[sigK][0]} &#8594;</button>` : ""}</div></div></section></div>`;
+  c.querySelectorAll("[data-sig]").forEach((b) => (b.onclick = () => { guardarAgc(c, true); AGC.sec = b.dataset.sig; vMarca(c); scrollTo(0, 0); }));
+  
   c.querySelectorAll("[data-sec]").forEach((b) => (b.onclick = () => { guardarAgc(c, true); AGC.sec = b.dataset.sec; vMarca(c); }));
   c.querySelectorAll("[data-sub]").forEach((b) => (b.onclick = () => { AGC.sub = b.dataset.sub; vMarca(c); }));
   c.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { AGC.marca = b.dataset.m; marcaVista = b.dataset.m; vMarca(c); }));
@@ -49,8 +63,7 @@ function cuerpoAgc(d) {
       <div class="agc-mc-paso"><span class="num">1</span><div><b>Copia el pedido y pegalo en tu IA</b><span>Mejor en el chat o proyecto donde ya trabajas tu marca, asi responde con lo que ya sabe de vos.</span><div class="fila" style="margin-top:8px"><button class="s chico" id="agc-mc-copiar">Copiar pedido</button></div></div></div>
       <div class="agc-mc-paso"><span class="num">2</span><div><b>Pega aca lo que te respondio</b><textarea class="notas" id="agc-mc-resp" rows="5" placeholder="Pega la respuesta completa de tu IA"></textarea><div class="fila" style="margin-top:8px"><button class="b chico" id="agc-mc-cargar">Cargar respuestas</button></div></div></div>
     </div>
-    <div class="agc-preg">${d.preguntas.map(([k, p, ej]) => `<label class="preg"><b>${esc(p)}</b><textarea class="notas" data-r="${k}" rows="2" placeholder="${esc(ej)}">${esc(r[k] || "")}</textarea></label>`).join("")}</div>
-    <div class="fila" style="margin-top:12px"><button class="b" id="agc-guardar">Guardar</button></div>`;
+    <div class="mm-preg">${d.preguntas.map(([k, p, ej]) => { const v = String(r[k] || "").trim(); return `<div class="mm-pr ${v ? "lleno" : ""}"><div class="mm-prc" data-pr="${k}"><span class="chk">${v ? "&#10003;" : ""}</span><span class="t"><b>${esc(p)}</b><span class="resu">${v ? esc(v) : "Sin responder"}</span></span><span class="fl">&#9656;</span></div><div class="mm-prb"><textarea class="notas" data-r="${k}" rows="4" placeholder="${esc(ej)}">${esc(r[k] || "")}</textarea><span class="mm-ej">Se guarda solo cuando tocas afuera</span></div></div>`; }).join("")}</div>`;
   if (AGC.sec === "voz") return `<h3>Tu voz y tus videos</h3><p class="sub">Tus redes y 2 a 5 videos tuyos que te representen. EnClips los mira para aprender como hablas, tu ritmo y tu energia.</p>
     <div class="agc-links">${[["instagram", "Instagram"], ["tiktok", "TikTok"], ["youtube", "YouTube"], ["web", "Web o link de la bio"]].map(([k, n]) => `<label>${n}<input data-l="${k}" value="${esc(l[k] || "")}" placeholder="${k === "web" ? "https://..." : "@usuario o link"}"></label>`).join("")}</div>
     <div class="fila" style="margin:10px 0 18px"><button class="s chico" id="agc-guardar">Guardar links</button></div>
@@ -71,6 +84,9 @@ function guardarAgc(c, silencioso) {
   return api.agenciaGuardar(AGC.marca, datos).then(() => { Object.assign(AGC.d, datos); if (!silencioso) aviso("Guardado. Tu agencia ya lo sabe."); });
 }
 function ligarAgc(c) {
+  c.querySelectorAll("[data-pr]").forEach((h) => (h.onclick = () => { const pr = h.parentElement, ab = !pr.classList.contains("abierta"); c.querySelectorAll(".mm-pr.abierta").forEach((x) => x.classList.remove("abierta")); if (ab) { pr.classList.add("abierta"); const t = pr.querySelector("textarea"); t.focus(); } }));
+  const marcarGuardado = () => { const g = $("#mm-guard", c); if (!g) return; g.classList.add("si"); clearTimeout(marcarGuardado.t); marcarGuardado.t = setTimeout(() => g.classList.remove("si"), 1500); };
+  c.querySelectorAll("[data-r],[data-l]").forEach((t) => (t.onchange = () => guardarAgc(c, true).then(() => { marcarGuardado(); const pr = t.closest(".mm-pr"); if (pr) { const v = t.value.trim(); pr.classList.toggle("lleno", !!v); pr.querySelector(".chk").innerHTML = v ? "&#10003;" : ""; pr.querySelector(".resu").textContent = v || "Sin responder"; } }).catch((e) => aviso(e.message, true))));
   const g = $("#agc-guardar", c); if (g) g.onclick = () => acc(() => guardarAgc(c));
   // Completar con mi IA: el cliente le pide las respuestas a SU IA (donde ya trabaja su marca) y las pega aca
   const mc = $("#agc-mc", c); if (mc) {
