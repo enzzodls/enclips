@@ -1,18 +1,18 @@
 /* ===== Asistente de edicion 0.5.0: un video, pantalla completa, paso a paso =====
-   1 Tu video · 2 Recursos · 3 Cortes · 4 Lo que queres transmitir · 5 Marca, referencias y estilo · 6 Editar y revisar
-   Mientras el cliente mira su video, EnClips escucha el crudo con muletillas y Claude prepara cortes y preguntas. */
+   0.18.0 (dueno, 2026-12-24): menos preguntas. 1 Tu video · 2 Simple o avanzado · 3 Tu estilo (mirando muestras) · 4 Editar.
+   En vez de un estilo se puede copiar un video de referencia (AS.modo === "ref"). La pantalla 5 es editando / resultado. */
 // 0.5.0 (cambio del dueno): el cliente NO espera nada. Video + recursos, preguntas para tocar, estilo, y listo:
 // el corte de muletillas/repeticiones, el analisis y la edicion los hace la IA sola despues, en la cola.
-const PASOS_AS = ["Tu video", "Tipo y nivel de edicion", "Lo que queres transmitir", "Listo"];
+const PASOS_AS = ["Tu video", "Simple o avanzado", "Tu estilo", "Editar"], FIN_AS = 5;
 let AS = null; // estado del asistente abierto
 const mmss = (s) => { s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 const esVid = (n) => /\.(mp4|mov|m4v|webm)$/i.test(n);
 
 async function abrirAsistente(id, ids) {
   if (!id) return;
-  if (!claudeOk() && !confirm("Claude no esta conectado. Sin Claude no se puede revisar el video ni hacerte las preguntas, y sale mucho mas simple. Seguir igual?")) return;
+  if (!claudeOk() && !confirm("EnClips todavia no esta conectado a tu cuenta de IA y sin eso no puede editar. Seguir igual?")) return;
   const t = S.trabajos.find((x) => x.id === id);
-  AS = { id, paso: 1, d: null, quitar: null, resp: {}, multi: {}, otra: {}, frase: "", libre: "", idea: "", refNota: "", estilo: "auto", salida: op.salida || "9:16", marcaId: (t && t.marcaId) || op.marcaId || "principal", musica: "auto", pedido: false, ids: ids && ids.length ? ids : [id] };
+  AS = { id, paso: 1, d: null, quitar: null, resp: {}, multi: {}, otra: {}, frase: "", libre: "", idea: "", refNota: "", estilo: "auto", salida: op.salida || "9:16", marcaId: (t && t.marcaId) || op.marcaId || "principal", musica: "no", modo: "estilo", tipo: "simple", estilo18: "", pedido: false, ids: ids && ids.length ? ids : [id] };
   let caja = document.getElementById("asis"); if (!caja) { caja = document.createElement("div"); caja.id = "asis"; document.body.appendChild(caja); }
   document.body.classList.add("con-asis");
   await datosAs(); pintarAs(); vigilarAs();
@@ -29,7 +29,7 @@ function vigilarAs() {
   clearInterval(vigilarAs.t);
   vigilarAs.t = setInterval(async () => {
     if (!AS) return clearInterval(vigilarAs.t);
-    if (AS.paso === 4) return pintarFinal();
+    if (AS.paso === FIN_AS) return pintarFinal();
     return;
     const antes = AS.d && AS.d.etapa;
     if (antes === "listo" || antes === "error") { const e = document.getElementById("as-estado"); if (e) e.innerHTML = estadoMini(); return; }
@@ -42,7 +42,7 @@ function estadoMini() {
   const e = AS.d && AS.d.etapa;
   if (e === "listo") return `<span class="as-ok">&#10003; Ya escuche tu video${AS.d.analisis && AS.d.analisis.ok ? " y prepare los cortes" : ""}</span>`;
   if (e === "error") return `<span class="as-mal">No pude escuchar el video: ${esc(AS.d.error || "")}</span>`;
-  return `<span class="spin"></span>${e === "analizando" ? "Claude esta revisando cada palabra de tu video..." : "Escuchando tu video..."}`;
+  return `<span class="spin"></span>${e === "analizando" ? "EnClips esta revisando cada palabra de tu video..." : "Escuchando tu video..."}`;
 }
 function cabeceraAs() {
   return `<div class="as-top"><div class="as-logo"><img src="logo-icono.png" alt="">EnClips</div><div class="as-pasos">${PASOS_AS.map((n, i) => `<div class="as-p ${i + 1 < AS.paso ? "h" : i + 1 === AS.paso ? "c" : ""}"><i>${i + 1 < AS.paso ? "&#10003;" : i + 1}</i><span>${n}</span></div>`).join("")}</div><button class="as-x" id="as-cerrar" title="Cerrar (lo que hiciste queda guardado)">&times;</button></div>`;
@@ -50,7 +50,7 @@ function cabeceraAs() {
 // cuanto gasta editar lo que esta en el asistente (los clips de un mismo video son un solo pack); cambios despues, gratis
 function costoAs() { return ""; }
 function pieAs(siguiente, opc = {}) {
-  return `<div class="as-pie"><div class="as-est">${AS.paso < 4 ? "Despues de tocar Editar no tenes que esperar: EnClips corta, edita y revisa solo." : ""}${opc.costo ? costoAs() : ""}</div><div class="fila">${AS.paso > 1 && !opc.sinAtras ? '<button class="s" id="as-atras">Atras</button>' : ""}${opc.extra || ""}${siguiente ? `<button class="b grande" id="as-sig" ${opc.desactivado ? "disabled" : ""}>${siguiente}</button>` : ""}</div></div>`;
+  return `<div class="as-pie"><div class="as-est">${AS.paso < FIN_AS ? "Despues de tocar Editar no tenes que esperar: EnClips corta, edita y revisa solo." : ""}${opc.costo ? costoAs() : ""}</div><div class="fila">${AS.paso > 1 && !opc.sinAtras ? '<button class="s" id="as-atras">Atras</button>' : ""}${opc.extra || ""}${siguiente ? `<button class="b grande" id="as-sig" ${opc.desactivado ? "disabled" : ""}>${siguiente}</button>` : ""}</div></div>`;
 }
 function pintarAs() {
   const c = document.getElementById("asis"); if (!c || !AS) return;
@@ -65,16 +65,17 @@ function pintarAs() {
       <div class="as-thumbs">${rs.map((r) => `<div class="as-th">${esVid(r.nombre) ? `<video src="${furl(r.ruta)}#t=0.5" muted preload="metadata"></video>` : `<img src="${furl(r.ruta)}">`}<span>${esc(r.nombre)}</span><button data-qrec="${esc(r.nombre)}" title="Sacar">&times;</button></div>`).join("")}</div></div></div></div>`;
     pie = pieAs("Siguiente");
   }
-  if (AS.paso === 2) { const r = pasoEstiloAs(); cuerpo = r.cuerpo; pie = r.pie; }
-  if (AS.paso === 3) { const r = pasoBrief(); cuerpo = r.cuerpo; pie = r.pie; }
-  if (AS.paso === 4) { c.innerHTML = cabeceraAs() + `<div class="as-cuerpo" id="as-final"></div>`; ligarComunes(c); return pintarFinal(true); }
+  if (AS.paso === 2) { const r = pasoTipoAs(); cuerpo = r.cuerpo; pie = r.pie; }
+  if (AS.paso === 3) { const r = AS.modo === "ref" ? pasoRefAs() : pasoEstiloAs(); cuerpo = r.cuerpo; pie = r.pie; }
+  if (AS.paso === 4) { const r = pasoEditarAs(); cuerpo = r.cuerpo; pie = r.pie; }
+  if (AS.paso === FIN_AS) { c.innerHTML = cabeceraAs() + `<div class="as-cuerpo" id="as-final"></div>`; ligarComunes(c); return pintarFinal(true); }
   const fo = document.activeElement && c.contains(document.activeElement) && document.activeElement.id, fs = fo && document.activeElement.selectionStart;
   c.innerHTML = cabeceraAs() + `<div class="as-cuerpo">${cuerpo}</div>` + pie;
   ligarComunes(c); ligarPaso(c);
   if (fo) { const e = document.getElementById(fo); if (e && e.focus) { e.focus(); try { if (fs != null) e.setSelectionRange(fs, fs); } catch {} } }
 }
 function ligarComunes(c) {
-  const x = document.getElementById("as-cerrar"); if (x) x.onclick = () => { if (AS.paso === 4 || confirm("Cerrar? Lo que hiciste queda guardado y podes seguir despues desde Inicio.")) cerrarAsistente(); };
+  const x = document.getElementById("as-cerrar"); if (x) x.onclick = () => { if (AS.paso === FIN_AS || confirm("Cerrar? Lo que hiciste queda guardado y podes seguir despues desde Inicio.")) cerrarAsistente(); };
   const at = document.getElementById("as-atras"); if (at) at.onclick = () => acc(async () => { await guardarPaso(); AS.paso--; pintarAs(); });
   const pg = document.getElementById("as-prog"); if (pg) pg.onclick = () => acc(async () => { leerBrief(); await api.asistenteBrief(AS.id, armarBrief()); await editarAs(true); });
   const sg = document.getElementById("as-sig"); if (sg) sg.onclick = () => acc(async () => { if ((await guardarPaso(true)) === false) return; AS.paso++; pintarAs(); });
@@ -91,12 +92,16 @@ function ligarPaso(c) {
     c.querySelectorAll("[data-pqplay]").forEach((b) => (b.onclick = () => { const t = S.trabajos.find((y) => y.id === b.dataset.pqplay); if (t && t.video) verVideoModal(t.video, t.nombre); else aviso("Este clip todavia no tiene video para ver.", true); }));
     c.querySelectorAll("[data-qrec]").forEach((b) => (b.onclick = () => acc(async () => { await api.recursosQuitar(AS.id, b.dataset.qrec); await recargarRecursos(); })));
   }
-  if (AS.paso === 2) ligarEstiloAs(c);
-  if (AS.paso === 3) ligarBrief(c);
+  if (AS.paso === 2) ligarTipoAs(c);
+  if (AS.paso === 3) AS.modo === "ref" ? ligarRefAs(c) : ligarEstiloAs(c);
+  if (AS.paso === 4) ligarEditarAs(c);
 }
 async function guardarPaso(avanzar) {
-  if (AS.paso === 2) { const n = document.getElementById("as-refnota"); if (n) AS.refNota = n.value; if (avanzar && !(AS.d.referencias || []).length && !AS.d.refsMarca) { aviso("Suma una referencia (un video o un link que te guste como esta editado): es lo que le muestra a EnClips como queres que quede.", true); return false; } await api.asistenteBrief(AS.id, armarBrief()); }
-  if (AS.paso === 3) { leerBrief(); await api.asistenteBrief(AS.id, armarBrief()); if (avanzar) return editarAs(); }
+  if (AS.paso === 3 && AS.modo === "ref") { const n = document.getElementById("as-refnota"); if (n) AS.refNota = n.value; if (avanzar && !(AS.d.referencias || []).length && !AS.d.refsMarca) { aviso("Suma el video que queres copiar (archivo o link).", true); return false; } }
+  if (AS.paso === 3 && AS.modo !== "ref" && avanzar && !est18(AS.estilo18)) { aviso("Toca el estilo que mas te guste.", true); return false; }
+  if (AS.paso === 4) leerBrief();
+  if (AS.paso > 1) await api.asistenteBrief(AS.id, armarBrief());
+  if (AS.paso === 4 && avanzar) return editarAs();
   return true;
 }
 
@@ -176,125 +181,94 @@ function ligarCortes(c) {
 
 /* ---------- paso 4: brief ---------- */
 // 0.15: las preguntas cambian segun el nivel elegido antes (basico = pocas; avanzado = direccion de arte completa)
-const PREG_AVANZADO = [
-  { id: "av-tono", pregunta: "Como se cuenta la historia?", opciones: ["Arranca con tension y explota al final", "Sube de a poco hasta el remate", "Golpe tras golpe, todo arriba", "Calma y reveladora"], ia: true },
-  { id: "av-remate", pregunta: "Cual es la frase del remate (lo ultimo que tiene que quedar)?", opciones: [], libre: true, ia: true },
-  { id: "av-pruebas", pregunta: "Que pruebas reales mostramos en pantalla?", opciones: ["Numeros o resultados", "Capturas de mensajes o ventas", "Antes y despues", "Ninguna, solo lo que digo"], multiple: true, ia: true },
-  { id: "av-visual", pregunta: "Que tiene que aparecer en pantalla cuando hablas?", opciones: ["Objetos reales recortados (lo que nombras)", "Mis fotos y videos (en Recursos)", "Cifras y graficos grandes", "Mezcla de todo"], multiple: true, ia: true },
-  { id: "av-musica", pregunta: "Que caracter de musica?", opciones: ["Trailer, epica", "Calma, emotiva", "Ritmo, electronica", "Positiva", "Sin musica"], ia: true },
-  { id: "av-look", pregunta: "Que look?", opciones: ["Oscuro con un color de acento", "Claro, tipo papel", "Blanco y negro con un acento", "Los colores de mi marca"], ia: true },
-];
-function preguntasAs() {
-  const base = (AS.d && AS.d.preguntas) || [];
-  if (AS.nivel === "basico") return base.slice(0, 3);
-  if (AS.nivel === "avanzado") return [...base, ...PREG_AVANZADO.filter((p) => !base.some((b) => b.pregunta === p.pregunta))];
-  return base;
+function leerBrief() { const l = document.getElementById("as-libre"); if (l) AS.libre = l.value.trim(); }
+function armarBrief() {
+  return { respuestas: Object.entries(AS.resp).filter(([, r]) => r).map(([pregunta, respuesta]) => ({ pregunta, respuesta })), frase_clave: AS.frase, idea_central: AS.idea, libre: AS.libre, referencias_nota: AS.refNota };
 }
-function pasoBrief() {
-  const an = {}, esperandoIA = false;
-  const pq = preguntasAs().map((p) => {
-    const sug = p.id === "publico" && an.publico ? [an.publico] : p.id === "energia" && an.energia ? [] : [];
-    const ops = [...(p.opciones || []), ...sug], val = AS.resp[p.pregunta] || "", sel = val.split(" · ");
-    return `<div class="as-q ${p.ia ? "ia" : ""}" data-q="${esc(p.pregunta)}" data-multi="${p.multiple ? 1 : 0}"><h3>${esc(p.pregunta)}${p.ia ? ' <span class="pill">para este video</span>' : ""}</h3>
-      <div class="chips">${ops.map((o) => `<button class="chip ${sel.includes(o) ? "act" : ""}" data-op="${esc(o)}">${esc(o)}</button>`).join("")}</div>
-      <input class="as-otra" placeholder="${p.libre ? "Contalo con tus palabras" : "Otra cosa (escribila)"}" value="${esc(sel.filter((x) => x && !ops.includes(x)).join(" · "))}"></div>`;
-  }).join("");
-  const fr = (an.frases_clave || []);
+/* ---------- paso 2: simple, avanzado o copiar un video ---------- */
+const cat18 = () => (AS && AS.d && AS.d.estilos18) || [];
+const est18 = (id) => cat18().find((e) => e.id === id);
+const TIPOS_AS = [
+  ["simple", "Simple", "Vos hablando y textos bien puestos", "Corta las pausas y pone los textos con un estilo prolijo. Para publicar seguido.", "travesia"],
+  ["avanzado", "Avanzado", "Cada idea, dibujada en pantalla", "Arma escenas y animaciones a medida de lo que decís. Tarda más y es para el video que querés que explote.", "vertigo"],
+];
+function pasoTipoAs() {
+  const av = puede("avanzado"), hay = cat18().length > 0; if (!hay) AS.modo = "ref";
   return {
-    cuerpo: `<div class="as-centro ancho"><h1>Que queres que transmita este video?</h1><p class="sub">${AS.nivel === "avanzado" ? "Nivel avanzado: estas preguntas le dan a EnClips la direccion de arte, frase por frase. " : AS.nivel === "basico" ? "Nivel basico: solo lo esencial. " : ""}Toca lo que va. Escribir es opcional: lo que no contestes lo decide EnClips mirando tu video.</p>
-      <div class="as-q"><h3>La frase mas importante <span class="pill">opcional</span></h3><p class="sub" style="margin:0 0 8px">Si no la pones, EnClips encuentra la mas fuerte sola.</p>
-        <input id="as-frase" class="as-otra" placeholder="Escribila como la decis en el video" value="${esc(AS.frase)}"></div>
-      ${pq}
-      <div class="as-q"><h3>Algo mas que tenga que saber el editor?</h3><textarea id="as-libre" rows="3" class="notas" placeholder="Ej: al final muestro mi curso; quiero que se sienta como una charla entre amigos; el numero 30 dias tiene que verse grande">${esc(AS.libre)}</textarea></div></div>`,
-    pie: pieAs("&#9889; Editar ya mi video", { costo: true, extra: '<button class="b noche-b grande" id="as-prog" title="Se edita solo esta noche, con toda tu compu y sin apuro">&#9790; Programar la edicion</button>' }),
+    cuerpo: `<div class="as-centro ancho"><h1>¿Cómo querés tu video?</h1><p class="sub">Tocá uno. En el próximo paso ves los estilos en movimiento.</p>
+      ${hay ? `<div class="as-tipos">${TIPOS_AS.map(([k, n, s, d, v]) => { const b = k === "avanzado" && !av; return `<button class="as-nivel as-tipo ${AS.modo !== "ref" && AS.tipo === k ? "act" : ""} ${b ? "bloq" : ""}" data-tipo="${k}"><video class="as-nivel-vid" src="estilos/18/${v}.mp4" poster="estilos/18/${v}.jpg" muted loop playsinline autoplay preload="metadata"></video><div class="as-nivel-txt"><b>${n}${b ? " " + CORONA : ""}</b><i>${s}</i><span>${d}</span><span>9 estilos para elegir</span></div></button>`; }).join("")}</div>`
+        : `<div class="aviso-caja">Los estilos nuevos llegan con la última versión de EnClips. Cerrá y volvé a abrir EnClips para sumarlos.</div>`}
+      <button class="as-op as-copiar ${AS.modo === "ref" ? "act" : ""}" data-tipo="ref"><b>Copiar un video que me gusta</b><span>Pasás un link o un archivo y EnClips lo edita parecido, con tus colores.</span></button></div>`,
+    pie: pieAs("Siguiente"),
   };
 }
-function ligarBrief(c) {
-  c.querySelectorAll(".as-q[data-q] .chip").forEach((b) => (b.onclick = () => { const q = b.closest(".as-q"), multi = q.dataset.multi === "1"; if (!multi) q.querySelectorAll(".chip").forEach((x) => x !== b && x.classList.remove("act")); b.classList.toggle("act"); leerBrief(); }));
-  c.querySelectorAll("[data-frase]").forEach((b) => (b.onclick = () => { AS.frase = AS.frase === b.dataset.frase ? "" : b.dataset.frase; c.querySelectorAll("[data-frase]").forEach((x) => x.classList.toggle("act", x.dataset.frase === AS.frase)); const i = document.getElementById("as-frase"); if (i) i.value = ""; }));
-  const fi = document.getElementById("as-frase"); if (fi) fi.oninput = () => { AS.frase = fi.value.trim(); c.querySelectorAll("[data-frase]").forEach((x) => x.classList.remove("act")); };
+function ligarTipoAs(c) {
+  c.querySelectorAll("[data-tipo]").forEach((b) => (b.onclick = () => { const k = b.dataset.tipo; if (k === "avanzado" && !puede("avanzado")) return mejorar("creador", "La edicion avanzada");
+    if (k === "ref") AS.modo = "ref"; else { AS.modo = "estilo"; if (AS.tipo !== k) AS.estilo18 = ""; AS.tipo = k; }
+    acc(async () => { AS.paso = 3; pintarAs(); }); }));
 }
-function leerBrief() {
-  const c = document.getElementById("asis"); if (!c || AS.paso !== 3) return;
-  c.querySelectorAll(".as-q[data-q]").forEach((q) => { const v = [...q.querySelectorAll(".chip.act")].map((x) => x.dataset.op); const o = q.querySelector(".as-otra").value.trim(); if (o) v.push(o); AS.resp[q.dataset.q] = v.join(" · "); });
-
-  const l = document.getElementById("as-libre"); if (l) AS.libre = l.value.trim();
-}
-function armarBrief() {
-  return { respuestas: preguntasAs().map((p) => ({ pregunta: p.pregunta, respuesta: AS.resp[p.pregunta] || "" })).filter((r) => r.respuesta), frase_clave: AS.frase, idea_central: AS.idea, libre: AS.libre, referencias_nota: AS.refNota };
-}
-
-/* ---------- paso 5: marca, referencias y estilo ---------- */
-/* ---------- paso 3: tipo de video, nivel de edicion, marca y referencias (0.6: niveles en vez de estilos) ---------- */
-const FORMATOS_AS = [
-  ["cabeza", "Hablando a camara", "Vos solo, contando algo mirando a la camara"],
-  ["entrevista", "Entrevista", "Dos personas conversando o una nota"],
-  ["podcast", "Podcast", "Sentados, con microfono, charla larga"],
-  ["tutorial", "Tutorial", "Explicas algo, con pantalla o paso a paso"],
-  ["caminando", "Caminando / vlog", "En movimiento, mostrando un lugar o tu dia"],
-  ["producto", "Producto o lugar", "Mostras algo: un producto, un local, una obra"],
-];
-const NIVELES_AS = [
-  ["basico", "Basico", "Limpio y prolijo", "Sin pausas ni muletillas, subtitulos claros y zooms suaves. Ideal para podcast, entrevistas largas y clips.", "~3 min"],
-  ["intermedio", "Intermedio", "Dinamico", "Suma palabras clave grandes, iconos, contadores, transiciones y efectos de sonido. El clasico reel que retiene.", "~6 min"],
-  ["avanzado", "Avanzado", "Nivel agencia", "Texto DETRAS de vos, fuego y luces, golpes de zoom y musica. Lo edita Claude Opus en esfuerzo alto (high): piensa mas cada decision. Para el video que tiene que explotar.", "~25 min"],
-];
+/* ---------- paso 3: el estilo, mirando muestras en movimiento ---------- */
 function pasoEstiloAs() {
-  const marcas = S.marcas || [{ id: "principal", nombre: "Mi marca" }], refs = AS.d.referencias || [], primeras = (AS.d.ediciones || 0) < 3;
-  const m = marcas.find((x) => x.id === AS.marcaId) || marcas[0] || {}, col = (m.colores ? Object.values(m.colores) : []).slice(0, 4);
-  if (!AS.nivel) AS.nivel = "intermedio"; if (!AS.formato) AS.formato = "cabeza";
-  const puedeAv = puede("avanzado");
+  const l = cat18().filter((e) => e.tipo === AS.tipo);
   return {
-    cuerpo: `<div class="as-centro ancho">
-      <h1>Como lo editamos</h1><p class="sub">Elegis el tipo de video y el nivel de edicion. EnClips arma TU video a medida con esas herramientas: no es una plantilla.</p>
-      <h2 class="as-h2">1. Que tipo de video es</h2>
-      <div class="as-opciones">${FORMATOS_AS.map(([k, n, d]) => `<button class="as-op ${AS.formato === k ? "act" : ""}" data-formato="${k}"><b>${n}</b><span>${d}</span></button>`).join("")}</div>
-      <h2 class="as-h2">2. Que nivel de edicion</h2>
-      <div class="as-niveles">${NIVELES_AS.map(([k, n, s, d, tt]) => { const bloq = k === "avanzado" && !puedeAv;
-        return `<button class="as-nivel ${AS.nivel === k ? "act" : ""} ${bloq ? "bloq" : ""}" ${bloq ? `data-mejorar="creador" data-que="El nivel de edicion avanzado"` : `data-nivel="${k}"`}><video class="as-nivel-vid" src="estilos/niveles/${k}.mp4" muted loop playsinline preload="metadata" onerror="this.remove()"></video><div class="as-nivel-txt"><b>${n}${bloq ? " " + CORONA : ""}${!AS.nivelTocado && AS.nivel === k ? ' <span class="pill">sugerido</span>' : ""}</b><i>${s} · ${tt}</i><span>${d}</span>${bloq ? '<span class="pill">Desde el plan Creador</span>' : ""}</div></button>`; }).join("")}</div>
-      <h2 class="as-h2">3. Una referencia <span class="pill">obligatoria</span></h2>
-      <p class="sub" style="margin:0 0 8px">Un video que te guste como esta editado (archivo o link). EnClips lo mira y copia el ritmo, el texto y los efectos; los colores siguen siendo los tuyos. ${primeras ? "Con cada video que puntuas, EnClips aprende tu estilo." : "EnClips ya conoce tu estilo y lo suma a esta referencia."}</p>
-      <div class="as-zona chica" id="as-zref"><span>Solta un video o captura</span><button class="s chico" id="as-refb">Elegir</button></div>
-      <div class="fila" style="gap:8px;flex-wrap:nowrap;margin-top:8px"><input id="as-reflink" placeholder="O pega un link de Instagram, TikTok o YouTube" style="flex:1;min-width:0"><button class="s chico" id="as-reflinkb">Agregar</button></div>
-      <div class="as-thumbs">${refs.map((r) => `<div class="as-th">${esVid(r.nombre) ? `<video src="${furl(r.ruta)}#t=0.5" muted preload="metadata"></video>` : `<img src="${furl(r.ruta)}">`}<span>${esc(r.nombre)}</span><button data-qref="${esc(r.nombre)}" title="Sacar">&times;</button></div>`).join("")}</div>
-      ${refs.length ? `<textarea id="as-refnota" class="notas" rows="2" placeholder="Que te gusta de esta referencia? Ej: los textos grandes detras de la persona, que corta rapido">${esc(AS.refNota)}</textarea>` : ""}
-      <p class="sub" style="margin:14px 0 8px"><b>Que tan parecido a la referencia</b></p>
-      <div class="as-parecido">${[["inspirado", "Inspirado", "Toma la idea y el ritmo; el resto lo decide EnClips"], ["parecido", "Parecido", "Copia lo principal: textos, graficos, transiciones y sonido"], ["igual", "Casi igual", "Copia todo lo que ve: pantalla, graficos, fondos y transiciones"]].map(([k, n, d]) => `<button class="as-par ${(AS.parecido || "parecido") === k ? "act" : ""}" data-par="${k}"><b>${n}</b><span>${d}</span></button>`).join("")}</div>
-      <p class="sub" style="margin:6px 0 0;font-size:12px">Siempre con tus palabras y buscando el mejor resultado para tu video.</p>
-      <h2 class="as-h2">4. Marca y formato</h2>
-      <div class="fila"><label>Marca<select id="as-marca">${marcas.map((x) => `<option value="${x.id}" ${AS.marcaId === x.id ? "selected" : ""}>${esc(x.nombre || x.id)}</option>`).join("")}</select></label>${col.length ? `<span class="as-colores">${col.map((h) => `<i style="background:${esc(h)}"></i>`).join("")}</span>` : ""}
-        <label>Salida<select id="as-salida"><option value="9:16" ${AS.salida === "9:16" ? "selected" : ""}>Vertical (Reels, TikTok, Shorts)</option><option value="16:9" ${AS.salida === "16:9" ? "selected" : ""} ${puede("horizontal") ? "" : "disabled"}>Horizontal ${puede("horizontal") ? "(YouTube)" : "(desde plan Creador)"}</option></select></label>
-        <label>Musica<select id="as-mus"><option value="auto" ${AS.musica === "auto" ? "selected" : ""}>Que la elija EnClips (biblioteca libre)</option><option value="no" ${AS.musica === "no" ? "selected" : ""}>Sin musica</option>${(S.musica || []).map((x) => `<option value="${esc(x.nombre)}" ${AS.musica === x.nombre ? "selected" : ""}>${esc(x.nombre.replace(/\.\w+$/, ""))}</option>`).join("")}</select></label></div>
-      ${AS.d.estiloCliente ? `<p class="sub as-ok" style="margin-top:14px">&#10003; EnClips ya aprendio de tus videos anteriores: lo va a tener en cuenta.</p>` : ""}</div>`,
-    pie: pieAs("Siguiente: lo que queres transmitir"),
+    cuerpo: `<div class="as-centro ancho"><h1>Elegí tu estilo</h1><p class="sub">Es el mismo video en los ${l.length} estilos ${AS.tipo === "simple" ? "simples" : "avanzados"}. El tuyo sale con tus colores y tus letras.</p>
+      <div class="as-18">${l.map((e) => `<button class="as-e18 ${AS.estilo18 === e.id ? "act" : ""}" data-e18="${e.id}"><span class="as-e18-v"><video src="estilos/18/${e.id}.mp4" poster="estilos/18/${e.id}.jpg" muted loop playsinline preload="none"></video><i class="as-e18-ok">&#10003;</i></span><b>${esc(e.nombre)}</b><span>${esc(e.frase)}</span><em>${esc(e.ideal)}${e.pide ? ". " + esc(e.pide) : ""}</em></button>`).join("")}</div></div>`,
+    pie: pieAs("Siguiente", { desactivado: !est18(AS.estilo18) }),
   };
 }
 function ligarEstiloAs(c) {
-  const rep = () => { const n = document.getElementById("as-refnota"); if (n) AS.refNota = n.value; const y = c.querySelector(".as-cuerpo").scrollTop; pintarAs(); const c2 = document.querySelector("#asis .as-cuerpo"); if (c2) c2.scrollTop = y; };
-  // al elegir el tipo de video se sugiere un nivel (el cliente lo puede cambiar)
-  const SUGERIDO = { cabeza: "intermedio", entrevista: "basico", podcast: "basico", tutorial: "intermedio", caminando: "intermedio", producto: puede("avanzado") ? "avanzado" : "intermedio" };
-  c.querySelectorAll("[data-formato]").forEach((b) => (b.onclick = () => { AS.formato = b.dataset.formato; if (!AS.nivelTocado) AS.nivel = SUGERIDO[AS.formato] || AS.nivel; rep(); }));
-  c.querySelectorAll("[data-nivel]").forEach((b) => (b.onclick = () => { AS.nivel = b.dataset.nivel; AS.nivelTocado = true; rep(); }));
-  // rendimiento: solo se reproduce el nivel elegido (y el que esta bajo el mouse); los otros quedan quietos
-  c.querySelectorAll(".as-nivel-vid").forEach((v) => { const b = v.closest(".as-nivel"), act = b && b.classList.contains("act"); if (act) v.play().catch(() => {}); if (b) { b.addEventListener("mouseenter", () => v.play().catch(() => {})); b.addEventListener("mouseleave", () => { if (!b.classList.contains("act")) v.pause(); }); } });
-  c.querySelectorAll(".as-nivel.bloq").forEach((b) => (b.onclick = () => mejorar("creador", "El nivel de edicion avanzado")));
-  document.getElementById("as-marca").onchange = (e) => { AS.marcaId = e.target.value; rep(); };
-  document.getElementById("as-salida").onchange = (e) => (AS.salida = e.target.value);
-  document.getElementById("as-mus").onchange = (e) => (AS.musica = e.target.value);
+  const raiz = c.querySelector(".as-cuerpo"), io = new IntersectionObserver((es) => es.forEach((x) => (x.isIntersecting ? x.target.play().catch(() => {}) : x.target.pause())), { root: raiz, threshold: 0.35 });
+  c.querySelectorAll(".as-e18 video").forEach((v) => io.observe(v));
+  c.querySelectorAll("[data-e18]").forEach((b) => (b.onclick = () => { AS.estilo18 = b.dataset.e18; c.querySelectorAll("[data-e18]").forEach((x) => x.classList.toggle("act", x === b)); const s = document.getElementById("as-sig"); if (s) s.disabled = false; }));
+}
+/* ---------- paso 3 (otro camino): copiar un video de referencia ---------- */
+function pasoRefAs() {
+  const refs = AS.d.referencias || [];
+  return {
+    cuerpo: `<div class="as-centro ancho"><h1>¿Qué video copiamos?</h1><p class="sub">EnClips copia el ritmo, los textos y los efectos. Los colores y las letras son los tuyos.</p>
+      <div class="fila" style="gap:8px;flex-wrap:nowrap"><input id="as-reflink" placeholder="Pega un link de Instagram, TikTok o YouTube" style="flex:1;min-width:0"><button class="s chico" id="as-reflinkb">Agregar</button></div>
+      <div class="as-zona chica" id="as-zref" style="margin-top:8px"><span>O solta un video aca</span><button class="s chico" id="as-refb">Elegir</button></div>
+      <div class="as-thumbs">${refs.map((r) => `<div class="as-th">${esVid(r.nombre) ? `<video src="${furl(r.ruta)}#t=0.5" muted preload="metadata"></video>` : `<img src="${furl(r.ruta)}">`}<span>${esc(r.nombre)}</span><button data-qref="${esc(r.nombre)}" title="Sacar">&times;</button></div>`).join("")}</div>
+      ${refs.length ? `<textarea id="as-refnota" class="notas" rows="2" placeholder="Que te gusta de este video? (opcional)">${esc(AS.refNota)}</textarea>` : ""}
+      <p class="sub" style="margin:14px 0 8px"><b>Qué tan parecido</b></p>
+      <div class="as-parecido">${[["inspirado", "Inspirado", "Toma la idea y el ritmo"], ["parecido", "Parecido", "Copia lo principal"], ["igual", "Casi igual", "Copia todo lo que ve"]].map(([k, n, d]) => `<button class="as-par ${(AS.parecido || "parecido") === k ? "act" : ""}" data-par="${k}"><b>${n}</b><span>${d}</span></button>`).join("")}</div></div>`,
+    pie: pieAs("Siguiente"),
+  };
+}
+function ligarRefAs(c) {
   const z = document.getElementById("as-zref"); soltar(z, async (rs) => { const n = await api.referenciasAgregar(AS.id, rs); if (!n) aviso("Solo videos o fotos.", true); });
   document.getElementById("as-refb").onclick = (e) => { e.stopPropagation(); acc(async () => { await api.referenciasAgregar(AS.id); await recargarRecursos(); }); };
   const lb = document.getElementById("as-reflinkb"), li = document.getElementById("as-reflink");
   lb.onclick = () => { const u = li.value.trim(); if (!u) return aviso("Pega el link del video.", true); li.value = ""; const id = AS.id;
     encolarLink("Referencia " + u.replace(/^https?:\/\/(www\.)?/, "").slice(0, 30), () => api.referenciasLink(id, u), async () => { aviso("Referencia agregada."); if (AS && AS.id === id) await recargarRecursos(); }); };
   li.onkeydown = (e) => { if (e.key === "Enter") lb.click(); };
-  const rn = document.getElementById("as-refnota"); if (rn) { rn.readOnly = false; rn.disabled = false; rn.onclick = rn.onmousedown = (e) => e.stopPropagation(); rn.oninput = () => (AS.refNota = rn.value); }
+  const rn = document.getElementById("as-refnota"); if (rn) rn.oninput = () => (AS.refNota = rn.value);
   c.querySelectorAll("[data-par]").forEach((b) => (b.onclick = () => { AS.parecido = b.dataset.par; c.querySelectorAll("[data-par]").forEach((x) => x.classList.toggle("act", x === b)); }));
   c.querySelectorAll("[data-qref]").forEach((b) => (b.onclick = () => acc(async () => { await api.referenciasQuitar(AS.id, b.dataset.qref); await recargarRecursos(); })));
 }
+/* ---------- paso 4: una sola pregunta opcional y Editar ---------- */
+function pasoEditarAs() {
+  const marcas = S.marcas || [{ id: "principal", nombre: "Mi marca" }], m = marcas.find((x) => x.id === AS.marcaId) || marcas[0] || {}, col = (m.colores ? Object.values(m.colores) : []).slice(0, 4), e = AS.modo === "ref" ? null : est18(AS.estilo18);
+  return {
+    cuerpo: `<div class="as-centro ancho"><h1>Listo para editar</h1><p class="sub">Con esto alcanza. Lo de abajo es opcional.</p>
+      <div class="as-resumen">${e ? `<video src="estilos/18/${e.id}.mp4" poster="estilos/18/${e.id}.jpg" muted loop playsinline autoplay></video>` : ""}<div>
+        <h2 class="as-h2" style="margin-top:0">${e ? "Estilo " + esc(e.nombre) : "Copiando el video que elegiste"}</h2>
+        <div class="as-q"><h3>¿Algo que tengamos que saber? <span class="pill">opcional</span></h3><textarea id="as-libre" rows="3" class="notas" placeholder="Ej: que se destaque el numero 30 dias; saca la parte del principio">${esc(AS.libre)}</textarea></div>
+        <div class="fila"><label>Marca<select id="as-marca">${marcas.map((x) => `<option value="${x.id}" ${AS.marcaId === x.id ? "selected" : ""}>${esc(x.nombre || x.id)}</option>`).join("")}</select></label>${col.length ? `<span class="as-colores">${col.map((h) => `<i style="background:${esc(h)}"></i>`).join("")}</span>` : ""}
+          <label>Musica<select id="as-mus"><option value="no" ${AS.musica === "no" ? "selected" : ""}>Sin musica</option><option value="auto" ${AS.musica === "auto" ? "selected" : ""}>Que la elija EnClips</option>${(S.musica || []).map((x) => `<option value="${esc(x.nombre)}" ${AS.musica === x.nombre ? "selected" : ""}>${esc(x.nombre.replace(/\.\w+$/, ""))}</option>`).join("")}</select></label>
+          ${e ? "" : `<label>Salida<select id="as-salida"><option value="9:16" ${AS.salida === "9:16" ? "selected" : ""}>Vertical</option><option value="16:9" ${AS.salida === "16:9" ? "selected" : ""} ${puede("horizontal") ? "" : "disabled"}>Horizontal</option></select></label>`}</div></div></div></div>`,
+    pie: pieAs("&#9889; Editar mi video", { costo: true, extra: '<button class="b noche-b grande" id="as-prog" title="Se edita solo esta noche, con toda tu compu y sin apuro">&#9790; Esta noche</button>' }),
+  };
+}
+function ligarEditarAs(c) {
+  document.getElementById("as-marca").onchange = (e) => { leerBrief(); AS.marcaId = e.target.value; pintarAs(); };
+  document.getElementById("as-mus").onchange = (e) => (AS.musica = e.target.value);
+  const sa = document.getElementById("as-salida"); if (sa) sa.onchange = (e) => (AS.salida = e.target.value);
+}
 async function editarAs(programar) {
-  if (!(AS.d.referencias || []).length && !AS.d.refsMarca) { aviso("Suma una referencia (un video o un link que te guste como esta editado): es lo que le muestra a EnClips como queres que quede.", true); return false; }
-  if (AS.ids.length > 1) await api.copiarAPaquete(AS.id, AS.ids); // brief, referencias y recursos iguales para todo el paquete
-  const op = { parecido: AS.parecido || "parecido", nivel: AS.nivel, formato: AS.formato, estilo: "auto", salida: AS.salida, versiones: 0, marcaId: AS.marcaId, musica: AS.musica };
+  if (AS.ids.length > 1) await api.copiarAPaquete(AS.id, AS.ids); // pedido, referencias y recursos iguales para todo el paquete
+  const op = AS.modo === "ref" ? { parecido: AS.parecido || "parecido", nivel: "intermedio", formato: "cabeza", estilo: "auto", salida: AS.salida, versiones: 0, marcaId: AS.marcaId, musica: AS.musica }
+    : { estilo18: AS.estilo18, estilo: "auto", salida: "9:16", versiones: 0, marcaId: AS.marcaId, musica: AS.musica };
   if (programar) { const r = await api.programarEdicion(AS.ids, op); AS.ids.forEach((x) => marcado.delete(x)); await cargar(); aviso(`Listo: se edita esta noche a las ${r.hora}. Deja la compu prendida, enchufada y con EnClips abierto (lo demas cerrado).`); cerrarAsistente(); return false; }
   await api.editar(AS.ids, op);
   AS.ids.forEach((x) => marcado.delete(x)); AS.pedido = true; await cargar(); return true;
@@ -334,12 +308,13 @@ function pintarFinal(forzar) {
     <div class="as-res"><div class="as-video"><video src="${furl(t.final)}?v=${encodeURIComponent(t.actualizado || "")}" controls playsinline autoplay></video></div>
     <div class="as-acc"><button class="b grande" id="as-ok">&#10003; Me gusta asi</button>
       <div class="as-q"><h3>Pedir un cambio</h3><textarea id="as-cambio" class="notas" rows="4" placeholder="Ej: en el segundo 12 se escucha un 'este', sacalo; la frase final mas grande; menos texto al principio"></textarea><button class="s" id="as-cambiar" style="margin-top:8px">Rehacer con este cambio</button></div>
-      ${S.plan && S.plan.versiones ? `<button class="s" id="as-vers">Sacar variaciones de este video</button>` : ""}
+      ${(t.opciones || {}).estilo18 ? `<button class="s" id="as-otro">Probar con otro estilo</button>` : S.plan && S.plan.versiones ? `<button class="s" id="as-vers">Sacar variaciones de este video</button>` : ""}
       ${tiene("pro") ? `<button class="s" id="as-panel">Ajustar yo en el panel de edicion</button>` : ""}
       <button class="s" id="as-carp">Ver en la carpeta</button></div></div></div>`;
   document.getElementById("as-ok").onclick = () => { aviso("Listo: esta en Videos editados."); cerrarAsistente(); };
   document.getElementById("as-cambiar").onclick = () => acc(async () => { const tx = document.getElementById("as-cambio").value.trim(); if (!tx) return aviso("Contanos que queres cambiar.", true); await api.pedirCambio(AS.id, tx); await cargar(); pintarFinal(true); });
   const v = document.getElementById("as-vers"); if (v) v.onclick = () => { const id = AS.id; cerrarAsistente(); if (puede("masVersiones")) elegirVersiones(id); else acc(async () => { if (!confirm(`Vas a armar ${S.plan.versiones} variaciones de este video. Tarda unos ${minVers(S.plan.versiones)} minutos. Seguir?`)) return; await api.masVersiones(id, S.plan.versiones); }); };
+  const ot = document.getElementById("as-otro"); if (ot) ot.onclick = () => acc(async () => { const n = await api.otroEstilo(AS.id); await cargar(); await abrirAsistente(n); AS.paso = 2; pintarAs(); });
   const pn = document.getElementById("as-panel"); if (pn) pn.onclick = () => acc(() => api.abrirEditor(AS.id));
   document.getElementById("as-carp").onclick = () => api.abrir(t.final);
 }
