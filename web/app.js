@@ -4,7 +4,7 @@ const furl = (p) => window.__archivo(p);
 // Dos ediciones con el mismo codigo (dueno, 2026-12-10): EnClips x Business Boutique (web de siempre) y EnClips solo
 // (enclips-app.vercel.app, se compra en Whop a 49 USD). La solo lleva publicidad de Business Boutique.
 const SOLO = window.ENCLIPS_EDICION !== "bb"; // por defecto EnClips solo (49 USD); la web del programa pone "bb"
-const LINK_COMPRA = "https://edicion.enzodelossantos.com/#planes", LINK_BB = "https://whop.com/PENDIENTE_BB/";
+const LINK_COMPRA = "https://edicion.enzodelossantos.com/#planes", LINK_BB = "https://www.enzodelossantos.com/";
 const PROMO_BB = () => SOLO ? `<div class="tarjeta promo-bb" style="display:flex;gap:14px;align-items:center;border:1px solid #8644F4"><img src="bb.svg" style="width:40px"><div style="flex:1"><h3>Business Boutique</h3><p class="sub" style="margin:4px 0 0">Aprende el metodo completo para crecer tu marca personal solo con IA. EnClips viene incluido.</p></div><a class="btn" href="${LINK_BB}" target="_blank" rel="noopener">Conocer</a></div>` : "";
 let S = null, vista = "inicio", fase = "cargar", pasoTut = 0, hashInicio = "", hashVista = "";
 const FUENTES = ["Inter", "DM Sans", "Space Grotesk", "Montserrat", "Poppins", "Playfair Display", "Lora", "DM Serif Display", "Anton", "Oswald", "Raleway", "Archivo"];
