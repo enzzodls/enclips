@@ -186,11 +186,14 @@ function armarBrief() {
   return { respuestas: Object.entries(AS.resp).filter(([, r]) => r).map(([pregunta, respuesta]) => ({ pregunta, respuesta })), frase_clave: AS.frase, idea_central: AS.idea, libre: AS.libre, referencias_nota: AS.refNota };
 }
 /* ---------- paso 2: simple, avanzado o copiar un video ---------- */
+// muestras en el orden del catalogo: si el motor de esa compu todavia no se actualizo, igual encuentra la suya
+const MU18 = ["limpio", "vidriera", "susurro", "pluma", "telon", "calma", "titular", "dos-tonos", "retrato", "contraluz", "impacto", "medianoche", "a-fondo", "mazo", "pantallas", "tablero", "primer-plano", "dos-pisos"];
+const mu18 = (id) => (MU18.includes(id) ? id : MU18[cat18().findIndex((e) => e.id === id)] || MU18[0]);
 const cat18 = () => (AS && AS.d && AS.d.estilos18) || [];
 const est18 = (id) => cat18().find((e) => e.id === id);
 const TIPOS_AS = [
-  ["simple", "Simple", "Vos hablando y textos bien puestos", "Corta las pausas y pone los textos con un estilo prolijo. Para publicar seguido.", "travesia"],
-  ["avanzado", "Avanzado", "Cada idea, dibujada en pantalla", "Arma escenas y animaciones a medida de lo que decís. Tarda más y es para el video que querés que explote.", "vertigo"],
+  ["simple", "Simple", "Vos hablando y textos bien puestos", "Corta las pausas y pone los textos con un estilo prolijo. Para publicar seguido.", "susurro"],
+  ["avanzado", "Avanzado", "Cada idea, dibujada en pantalla", "Arma escenas y animaciones a medida de lo que decís. Tarda más y es para el video que querés que explote.", "impacto"],
 ];
 function pasoTipoAs() {
   const av = puede("avanzado"), hay = cat18().length > 0; if (!hay) AS.modo = "ref";
@@ -212,7 +215,7 @@ function pasoEstiloAs() {
   const l = cat18().filter((e) => e.tipo === AS.tipo);
   return {
     cuerpo: `<div class="as-centro ancho"><h1>Elegí tu estilo</h1><p class="sub">Es el mismo video en los ${l.length} estilos ${AS.tipo === "simple" ? "simples" : "avanzados"}. El tuyo sale con tus colores y tus letras.</p>
-      <div class="as-18">${l.map((e) => `<button class="as-e18 ${AS.estilo18 === e.id ? "act" : ""}" data-e18="${e.id}"><span class="as-e18-v"><video src="estilos/18/${e.id}.mp4" poster="estilos/18/${e.id}.jpg" muted loop playsinline preload="none"></video><i class="as-e18-ok">&#10003;</i></span><b>${esc(e.nombre)}</b><span>${esc(e.frase)}</span><em>${esc(e.ideal)}${e.pide ? ". " + esc(e.pide) : ""}</em></button>`).join("")}</div></div>`,
+      <div class="as-18">${l.map((e) => `<button class="as-e18 ${AS.estilo18 === e.id ? "act" : ""}" data-e18="${e.id}"><span class="as-e18-v"><video src="estilos/18/${mu18(e.id)}.mp4" poster="estilos/18/${mu18(e.id)}.jpg" muted loop playsinline preload="none"></video><i class="as-e18-ok">&#10003;</i></span><b>${esc(e.nombre)}</b><span>${esc(e.frase)}</span><em>${esc(e.ideal)}${e.pide ? ". " + esc(e.pide) : ""}</em></button>`).join("")}</div></div>`,
     pie: pieAs("Siguiente", { desactivado: !est18(AS.estilo18) }),
   };
 }
@@ -251,7 +254,7 @@ function pasoEditarAs() {
   const marcas = S.marcas || [{ id: "principal", nombre: "Mi marca" }], m = marcas.find((x) => x.id === AS.marcaId) || marcas[0] || {}, col = (m.colores ? Object.values(m.colores) : []).slice(0, 4), e = AS.modo === "ref" ? null : est18(AS.estilo18);
   return {
     cuerpo: `<div class="as-centro ancho"><h1>Listo para editar</h1><p class="sub">Con esto alcanza. Lo de abajo es opcional.</p>
-      <div class="as-resumen">${e ? `<video src="estilos/18/${e.id}.mp4" poster="estilos/18/${e.id}.jpg" muted loop playsinline autoplay></video>` : ""}<div>
+      <div class="as-resumen">${e ? `<video src="estilos/18/${mu18(e.id)}.mp4" poster="estilos/18/${mu18(e.id)}.jpg" muted loop playsinline autoplay></video>` : ""}<div>
         <h2 class="as-h2" style="margin-top:0">${e ? "Estilo " + esc(e.nombre) : "Copiando el video que elegiste"}</h2>
         <div class="as-q"><h3>¿Algo que tengamos que saber? <span class="pill">opcional</span></h3><textarea id="as-libre" rows="3" class="notas" placeholder="Ej: que se destaque el numero 30 dias; saca la parte del principio">${esc(AS.libre)}</textarea></div>
         <div class="fila"><label>Marca<select id="as-marca">${marcas.map((x) => `<option value="${x.id}" ${AS.marcaId === x.id ? "selected" : ""}>${esc(x.nombre || x.id)}</option>`).join("")}</select></label>${col.length ? `<span class="as-colores">${col.map((h) => `<i style="background:${esc(h)}"></i>`).join("")}</span>` : ""}
