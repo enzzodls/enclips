@@ -199,10 +199,10 @@ function tarjetaTrabajo(t) {
   if (t.pipeline === "cola" || t.pipeline === "trabajando") {
     const idx = Math.max(0, ETAPAS.findIndex(([k]) => k === t.etapa)), pct = t.pipeline === "cola" ? 0 : (t.progreso || 5);
     const vivo = (t.vivo || []).slice(-3).map((v) => `<div class="vivo">${esc(v.t)}</div>`).join("");
-    return `<div class="tarjeta trab"><div class="fila" style="flex-wrap:nowrap">${th}<div style="flex:1;min-width:0"><div class="cab"><h3>${esc(t.nombre)}</h3><span class="pill">${t.pipeline === "cola" ? "En cola" : ETAPAS[idx][1]}</span></div>
+    return `<div class="tarjeta trab"><div class="fila" style="flex-wrap:nowrap">${th}<div style="flex:1;min-width:0"><div class="cab"><h3>${esc(t.nombre)}</h3><span class="pill">${t.espera_hasta ? "En espera" : t.pipeline === "cola" ? "En cola" : ETAPAS[idx][1]}</span></div>
       <div class="barra"><i style="width:${pct}%"></i></div>
       <div class="etapas">${ETAPAS.map(([, n], i) => `<span class="${t.pipeline === "trabajando" && i < idx ? "h" : t.pipeline === "trabajando" && i === idx ? "c" : ""}">${n}</span>`).join("")}</div>
-      <div><span class="spin"></span>${esc(t.mensaje)}</div>${vivo}${procesoHTML(t)}<div class="fila" style="margin-top:10px">${t.pipeline === "cola" && !/lugar 1\)/.test(t.mensaje || "") ? `<button class="s chico" data-a="adelantar" data-id="${t.id}">&#9650; Que sea el siguiente</button>` : ""}<button class="s chico parar" data-a="parar" data-id="${t.id}">&#9632; Parar</button></div></div></div></div>`;
+      <div>${t.espera_hasta ? "&#9208; " : '<span class="spin"></span>'}${esc(t.mensaje)}</div>${t.espera_hasta ? "" : vivo}${procesoHTML(t)}<div class="fila" style="margin-top:10px">${t.espera_hasta ? `<button class="s chico" data-a="probar-ahora" data-id="${t.id}">Seguir ahora</button>` : t.pipeline === "cola" && !/lugar 1\)/.test(t.mensaje || "") ? `<button class="s chico" data-a="adelantar" data-id="${t.id}">&#9650; Que sea el siguiente</button>` : ""}<button class="s chico parar" data-a="parar" data-id="${t.id}">&#9632; Parar</button></div></div></div></div>`;
   }
   if (t.pipeline === "error" || t.estado === "error") return `<div class="tarjeta trab"><div class="fila" style="flex-wrap:nowrap">${th}<div style="flex:1;min-width:0"><div class="cab"><h3>${esc(t.nombre)}</h3><span class="fila" style="gap:6px;flex-wrap:nowrap"><span class="pill mal">No salio</span><button class="ico rojo" title="Eliminar" data-a="eliminar" data-id="${t.id}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></span></div><div class="sub" style="margin:6px 0">${esc(t.mensaje || t.error)}</div><div class="fila"><button class="b chico" data-a="reint" data-id="${t.id}">Reintentar</button><button class="s chico" data-a="solucionar" data-id="${t.id}">Solucionar error</button></div></div></div></div>`;
   if (t.pipeline === "listo" || t.estado === "terminado") return `<div class="tarjeta trab"><div class="fila" style="flex-wrap:nowrap">${th}<div style="flex:1;min-width:0"><div class="cab"><h3>${esc(t.nombre)}</h3><span class="fila" style="gap:6px;flex-wrap:nowrap"><span class="pill ok">Listo</span><button class="ico" title="${t.archivado ? "Desarchivar" : "Archivar"}" data-a="archivar" data-id="${t.id}">${t.archivado ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>` : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/></svg>`}</button><button class="ico rojo" title="Eliminar" data-a="eliminar" data-id="${t.id}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></span></div>
@@ -355,6 +355,7 @@ function trabajosVista() {
         document.querySelectorAll("video").forEach((v) => { const src = decodeURIComponent(v.currentSrc || v.src || ""); if (ids.some((x) => src.includes(x))) { try { v.pause(); v.removeAttribute("src"); v.load(); } catch {} } });
         for (const x of ids) await api.eliminar(x); aviso(`${ids.length} video(s) eliminado(s).`); }
       SEL.clear(); modoSel = false; }
+    if (a === "probar-ahora") { await api.probarAhora(); aviso("Listo: EnClips vuelve a intentar ahora. Si tu limite sigue alcanzado, queda en espera otra vez."); }
     if (a === "adelantar") { await api.adelantar(id); aviso("Listo: es el siguiente. Arranca cuando termine el que se esta editando."); }
     if (a === "verVers") { versAbiertas.has(id) ? versAbiertas.delete(id) : versAbiertas.add(id); }
     if (a === "vPublicar") { pubSel = b.dataset.p; return ir("publicar"); }
@@ -470,11 +471,11 @@ const minVers = (n) => Math.max(1, Math.round(n * 1.2)); // medido: 5 variacione
 function cajaCodigo() { return `<div class="tarjeta" id="caja-cuenta"><h3>Tu cuenta</h3><p class="sub" style="margin:4px 0 0">Cargando...</p></div>`; }
 // Cuenta: se entra con el mail con el que se pago (codigo por mail) y el plan se activa solo
 let cuentaMail = "";
-function ligarCodigo(c, despues) {
+function ligarCodigo(c, despues, alSaber) {
   const caja = $("#caja-cuenta", c); if (!caja) return;
   const listo = async () => { await cargar(); menu(); despues ? despues() : pintar(); };
-  const dibujar = (e) => {
-    if (e && e.email && e.conectado) { caja.innerHTML = `<h3>Tu cuenta</h3><p class="sub" style="margin:4px 0 12px">Entraste como <b>${esc(e.email)}</b>. ${e.plan ? "Plan " + esc(nomPlan(e.plan)) + " activo." : (SOLO ? "Ese mail todavia no compro EnClips." : "Ese mail todavia no es miembro de Business Boutique.")}${e.sinInternet ? " (sin internet: se usa el ultimo plan verificado)" : ""}</p><div class="fila"><button class="s" id="cu-act">Actualizar mi plan</button><button class="s" id="cu-salir">Salir de la cuenta</button></div>`;
+  const dibujar = (e) => { if (alSaber) alSaber(e);
+    if (e && e.email && e.conectado) { caja.innerHTML = `<h3>Tu cuenta</h3><p class="sub" style="margin:4px 0 12px">Entraste como <b>${esc(e.email)}</b>. ${e.plan ? "Plan " + esc(NIVELES[e.nivel] || nomPlan(e.plan)) + " activo." : (SOLO ? "Ese mail todavia no compro EnClips." : "Ese mail todavia no es miembro de Business Boutique.")}${e.sinInternet ? " (sin internet: se usa el ultimo plan verificado)" : ""}</p><div class="fila"><button class="s" id="cu-act">Actualizar mi plan</button><button class="s" id="cu-salir">Salir de la cuenta</button></div>`;
       ($("#cu-act", caja) || {}).onclick = () => acc(async () => { const r = await api.cuentaEstado(); dibujar(r); await listo(); });
       ($("#cu-salir", caja) || {}).onclick = () => acc(async () => { await api.cuentaSalir(); await listo(); }); return; }
     caja.innerHTML = `<h3>Entra con tu mail</h3><p class="sub" style="margin:4px 0 12px">${SOLO ? `Usa el mail con el que compraste EnClips: se activa solo. Todavia no lo tenes? <a href="${LINK_COMPRA}" target="_blank" rel="noopener">Compralo aca</a>.` : "Usa el mail con el que te sumaste a Business Boutique: EnClips se activa solo."} Te mandamos un codigo de 6 numeros.</p>
@@ -1059,9 +1060,26 @@ function vPanel(c) {
 }
 
 function vPlan(c) {
-  // sin planes ni creditos (dueno, 2026-12-13): EnClips es pago unico; aca solo la cuenta
-  c.innerHTML = `<h1>Mi cuenta</h1>${cajaCodigo()}${PROMO_BB()}`;
-  ligarCodigo(c);
+  // dueno, 2026-12-24: aca se ven los planes, se pasa al anual y se cancela. Pagar y cancelar pasa siempre en Whop.
+  c.innerHTML = `<h1>Mi cuenta</h1>${cajaCodigo()}<div id="caja-planes"></div>${PROMO_BB()}`;
+  ligarCodigo(c, null, (e) => { const k = $("#caja-planes", c); if (k) k.innerHTML = planesHTML(e); });
+}
+const PAGO_MES = "https://whop.com/checkout/plan_uIRGEzNfBB3kr/", PAGO_ANIO = "https://whop.com/checkout/plan_IJUbvOfL3j0tR/", WHOP_COMPRAS = "https://whop.com/@me/settings/orders/";
+const NIVELES = { mensual: "Mes a mes", anual: "El a\u00f1o entero", bb: "Business Boutique", unico: "Pago unico", intensivo: "Intensivo", cortesia: "Invitado" };
+function planesHTML(e) {
+  if (!e || !e.conectado || e.sinInternet || (e.plan && !e.nivel)) return "";
+  const subs = e.subs || [], n = e.plan ? e.nivel : null, f = (d) => (d ? new Date(d).toLocaleDateString("es-AR", { day: "numeric", month: "long", year: "numeric" }) : ""), link = (u, t, k) => `<a class="btn ${k || ""}" href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
+  const mes = subs.find((x) => x.nivel === "mensual"), anio = subs.find((x) => x.nivel === "anual"), doble = mes && !mes.cancelada && (anio || subs.some((x) => x.nivel === "bb"));
+  const pie = (x) => !x ? "" : x.cancelada ? `<p class="sub">Cancelado. Lo usas hasta el ${f(x.hasta)}.</p>` : `${x.hasta ? `<p class="sub">Se renueva el ${f(x.hasta)}.</p>` : ""}${link(x.gestionar || WHOP_COMPRAS, "Cancelar suscripcion", "gris")}`;
+  const tarj = (k, precio, lista, mio, accion) => `<div class="plan ${mio ? "mio" : ""}"><div class="cab"><h3>${NIVELES[k]}</h3>${mio ? '<span class="pill ok">Tu plan</span>' : ""}</div><p class="pl-precio">${precio}</p><ul>${lista.map((x) => `<li>${x}</li>`).join("")}</ul>${accion}</div>`;
+  const otro = { bb: "EnClips viene incluido en tu membresia de Business Boutique, con hasta 5 marcas.", unico: "Tenes EnClips completo con pago unico: no se renueva ni se cobra de nuevo.", intensivo: `EnClips viene incluido en el intensivo${e.vence ? " hasta el " + f(e.vence) : ""}.`, cortesia: "Tenes EnClips completo por invitacion. No se te cobra nada." }[n];
+  const bb = subs.find((x) => x.nivel === "bb"), aviso2 = doble ? `<div class="tarjeta" style="border-color:var(--boton)"><h3>Tenes dos planes activos</h3><p class="sub" style="margin:4px 0 12px">Cancela el mes a mes para no pagar los dos. No perdes nada: seguis con el otro plan.</p>${link(mes.gestionar || WHOP_COMPRAS, "Cancelar el mes a mes")}</div>` : "";
+  const suelto = otro ? `<div class="tarjeta"><h3>${NIVELES[n]}</h3><p class="sub" style="margin:4px 0 0">${otro}</p>${bb ? `<div style="margin-top:12px">${pie(bb)}</div>` : ""}</div>` : "";
+  if (["bb", "unico", "cortesia"].includes(n) || (!SOLO && !mes && !anio)) return aviso2 + suelto;
+  return `${aviso2}${suelto}<h2 style="margin:22px 0 10px">Planes</h2><div class="pl-grid">
+    ${tarj("mensual", "US$ 9,99 <span>por mes</span>", ["1 marca", "Los 18 estilos", "La ruta de 30 dias", "Podes editar para tus clientes", "Cancelas cuando quieras"], !!mes, mes ? pie(mes) : anio ? "" : link(PAGO_MES, "Empezar por mes", "gris"))}
+    ${tarj("anual", "US$ 49 <span>por a\u00f1o</span>", ["Hasta 5 marcas", "Todo lo del plan mensual", "Clase en vivo todos los meses", "Soporte por WhatsApp", "Pagas 5 meses y usas 12"], !!anio, anio ? pie(anio) : link(PAGO_ANIO, mes ? "Pasar al anual" : "Empezar por a\u00f1o"))}
+  </div><p class="sub" style="font-size:13px;margin-top:10px">${mes && !anio ? "Para pasar al anual, compralo con este mismo mail. Despues toca Actualizar mi plan y cancela el mes a mes desde aca, asi no pagas los dos. " : ""}Los pagos y las cancelaciones se hacen en Whop, con tu cuenta. Si cancelas, seguis usando EnClips hasta el final de lo que ya pagaste.</p>`;
 }
 
 /* ---------- TUTORIAL ---------- */

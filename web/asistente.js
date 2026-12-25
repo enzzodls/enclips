@@ -295,8 +295,8 @@ function pintarFinal(forzar) {
   if (document.activeElement && document.activeElement.id === "as-cambio") return; // no borrar lo que escribe
   if (t.pipeline === "cola" || t.pipeline === "trabajando") {
     const vivo = (t.vivo || []).slice(-4).map((v) => `<div class="vivo">${esc(v.t)}</div>`).join("");
-    f.innerHTML = `<div class="as-centro"><h1>Editando tu video</h1><p class="sub">EnClips esta usando todo lo que le dijiste. Podes cerrar esta pantalla y seguir usando la app: te queda en Inicio.</p>
-      <div class="barra grande"><i style="width:${t.pipeline === "cola" ? 2 : t.progreso || 5}%"></i></div><p><span class="spin"></span>${esc(t.mensaje || "")}</p>${vivo}
+    f.innerHTML = `<div class="as-centro"><h1>${t.espera_hasta ? "Tu video quedo en espera" : "Editando tu video"}</h1><p class="sub">${t.espera_hasta ? "No se perdio nada." : "EnClips esta usando todo lo que le dijiste."} Podes cerrar esta pantalla y seguir usando la app: te queda en Inicio.</p>
+      <div class="barra grande"><i style="width:${t.pipeline === "cola" ? 2 : t.progreso || 5}%"></i></div><p>${t.espera_hasta ? "&#9208; " : '<span class="spin"></span>'}${esc(t.mensaje || "")}</p>${t.espera_hasta ? "" : vivo}
       <div class="fila" style="margin-top:18px"><button class="s" id="as-cerrar2">Cerrar y seguir usando la app</button></div></div>`;
     document.getElementById("as-cerrar2").onclick = cerrarAsistente; return;
   }
