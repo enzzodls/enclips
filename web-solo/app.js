@@ -533,15 +533,15 @@ function galeriaEstilos(c, lista) {
 }
 
 /* ---------- MARCA ---------- */
-document.addEventListener("click", (e) => { if (!e.target.closest("#subir-fuente")) return; acc(async () => { const l = await api.fuentesSubir(); S.fuentesPropias = l; aviso(l.length ? `Listo: tenes ${l.length} fuente${l.length > 1 ? "s" : ""} tuya${l.length > 1 ? "s" : ""}. Elegila en la lista.` : "No se cargo ninguna fuente."); pintar(); if (!$("#tutorial").classList.contains("oculto")) pintarTutorial(); }); });
-function formMarca(m) {
+document.addEventListener("click", (e) => { const bf = e.target.closest("#subir-fuente"); if (!bf) return; const mid = bf.dataset.mid || "principal"; acc(async () => { const l = await api.fuentesSubir(mid); if (mid === "principal") S.fuentesPropias = l; for (const x of S.marcas || []) if (x.id === mid) x.fuentesPropias = l; aviso(l.length ? `Listo: tenes ${l.length} fuente${l.length > 1 ? "s" : ""} tuya${l.length > 1 ? "s" : ""}. Elegila en la lista.` : "No se cargo ninguna fuente."); pintar(); if (!$("#tutorial").classList.contains("oculto")) pintarTutorial(); }); });
+function formMarca(m, mid) {
   m = m || {}; const col = m.colores || {}, fu = m.fuentes || {};
   const f = (k, d) => { const v = (col[k[0]] || d).toUpperCase(); return `<label>${k[1]}<span class="hex"><input type="color" data-pick="${k[0]}" value="${v}"><input class="hexin" data-c="${k[0]}" value="${v}" maxlength="7" placeholder="#RRGGBB" spellcheck="false"></span></label>`; };
-  const OPC = [...(S.fuentesPropias || []).map((x) => [x.valor, x.nombre + " (tuya)"]), ...FUENTES.map((x) => [x, x])];
+  const OPC = [...((m.fuentesPropias || (S.marcas || []).filter((x) => x.id === mid).map((x) => x.fuentesPropias)[0] || S.fuentesPropias) || []).map((x) => [x.valor, x.nombre + " (tuya)"]), ...FUENTES.map((x) => [x, x])];
   const sf = (k, n, d) => `<label>${n}<select data-f="${k}">${OPC.map(([v, t]) => `<option value="${esc(v)}" ${(fu[k] || d) === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
   return `<div class="fila" style="align-items:flex-end;margin-bottom:16px"><label style="flex:1">Armala sola desde tu pagina<input id="marca-web" placeholder="Pega el link de tu web, ej: tumarca.com" value="${esc(m.web || "")}"></label><button class="b" id="marca-web-ir" type="button">&#10024; Armar mi marca</button></div><p class="sub" id="marca-web-info" style="font-size:12.5px;margin:-8px 0 16px">Lee las letras y los colores de tu pagina y arma la marca. Despues la podes retocar.</p>
   <div class="fila" style="align-items:flex-end">${f(["fondo", "Fondo"], "#0A0A0F")}${f(["texto", "Texto"], "#F4F4F5")}${f(["acento", "Acento"], "#4ADE80")}${f(["acento2", "Acento 2"], "#86EFAC")}</div>
-  <div class="fila" style="margin-top:14px">${sf("titulos", "Letra de titulos", "Space Grotesk")}${sf("textos", "Letra de textos", "Inter")}${sf("destacado", "Letra destacada", "Space Grotesk")}<label>&nbsp;<button class="s" id="subir-fuente" type="button">+ Subir mis fuentes</button></label></div>
+  <div class="fila" style="margin-top:14px">${sf("titulos", "Letra de titulos", "Space Grotesk")}${sf("textos", "Letra de textos", "Inter")}${sf("destacado", "Letra destacada", "Space Grotesk")}<label>&nbsp;<button class="s" id="subir-fuente" data-mid="${esc(mid || m.id || "principal")}" type="button">+ Subir mis fuentes</button></label></div>
   <div class="fila" style="margin-top:14px"><label>Tu usuario (opcional)<input id="usuario" placeholder="@tuusuario" value="${esc(m.usuario || "")}"></label><label>Logo (opcional)<button class="s" id="logo">${m.logo ? "Cambiar logo" : "Elegir logo"}</button></label></div><div style="margin-top:18px"><button class="b" id="guardar-marca">Guardar mi marca</button></div>`;
 }
 function normHex(x) { let v = String(x).trim().replace(/^#?/, "#").toUpperCase(); if (/^#[0-9A-F]{3}$/.test(v)) v = "#" + [...v.slice(1)].map((y) => y + y).join(""); return /^#[0-9A-F]{6}$/.test(v) ? v : null; }
@@ -564,16 +564,24 @@ function ligarMarca(c, despues, marcaId) {
     await api.marca({ colores, fuentes, usuario: $("#usuario", c).value.trim(), logoRuta, marcaId: marcaId || "principal" }); logoRuta = null; aviso("Marca guardada. Se usa en tus videos."); await cargar(); despues && despues();
   });
 }
+const varias = () => !!(S.plan && S.plan.cuentas > 1), topeMarcas = () => (S.plan && S.plan.cuentas) || 1;
+// marcas (dueno, 2026-12-24): mensual 1; anual y Business Boutique hasta 5
+function barraMarcas(ms, act) {
+  if (!varias()) return `<div class="tarjeta" style="padding:12px 16px;margin-bottom:14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span class="sub" style="margin:0">Tu plan incluye 1 marca. Con el plan anual podés guardar hasta 5, cada una con su logo, sus colores y sus letras.</span><button class="s chico" data-anual="1">Ver plan anual</button></div>`;
+  const lleno = ms.length >= topeMarcas();
+  return `<div class="tabs" style="flex-wrap:wrap">${ms.map((x) => `<button class="tab ${x.id === act ? "act" : ""}" data-m="${x.id}">${esc(x.nombre || x.id)}</button>`).join("")}${lleno ? "" : `<span class="fila" style="gap:8px"><input id="nm" placeholder="Nombre de la marca" maxlength="60" style="width:190px"><button class="s chico" id="nueva">+ Agregar marca</button></span>`}</div><p class="sub" style="font-size:12.5px;margin:-4px 0 14px">${ms.length} de ${topeMarcas()} marcas. Al editar un video elegís con cuál sale.</p>`;
+}
+document.addEventListener("click", (e) => { if (e.target.closest("[data-anual]")) api.abrirLink(LINKS.mejorar); });
 function vMarca(c) {
-  const agencia = S.plan && S.plan.cuentas > 1, ms = S.marcas || [];
+  const ms = S.marcas || [];
   if (!ms.some((m) => m.id === marcaVista)) marcaVista = "principal";
   const m = ms.find((x) => x.id === marcaVista) || S.marca;
-  c.innerHTML = `<h1>Mi marca</h1><p class="sub">Se guarda una sola vez y se usa en todos tus videos.${agencia ? " Con Agencia tenes una marca por cliente." : ""}</p>
-  ${agencia ? `<div class="tabs">${ms.map((x) => `<button class="tab ${x.id === marcaVista ? "act" : ""}" data-m="${x.id}">${esc(x.nombre || x.id)}</button>`).join("")}<span class="fila" style="gap:8px"><input id="nm" placeholder="Nombre del cliente" style="width:190px"><button class="s chico" id="nueva">Agregar marca</button></span></div>` : ""}
-  <div class="tarjeta">${formMarca(m && m.colores ? m : null)}</div>`;
+  c.innerHTML = `<h1>Mi marca</h1><p class="sub">Se guarda una sola vez y se usa en todos tus videos.</p>
+  ${barraMarcas(ms, marcaVista)}
+  <div class="tarjeta">${formMarca(m && m.colores ? m : null, marcaVista)}</div>`;
   ligarMarca(c, () => vMarca(c), marcaVista);
   c.querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { marcaVista = b.dataset.m; vMarca(c); }));
-  const n = $("#nueva", c); if (n) n.onclick = () => acc(async () => { const nom = $("#nm", c).value.trim(); if (!nom) return aviso("Escribi el nombre del cliente.", true); marcaVista = await api.marcaNueva(nom); await cargar(); vMarca(c); });
+  const n = $("#nueva", c); if (n) n.onclick = () => acc(async () => { const nom = $("#nm", c).value.trim(); if (!nom) return aviso("Escribi el nombre de la marca.", true); marcaVista = await api.marcaNueva(nom); await cargar(); vMarca(c); });
 }
 
 /* ---------- IDEAS ---------- */
@@ -865,7 +873,7 @@ function vCuentas(c) {
   const cs = S.cuentas.filter((x) => x.via !== "facebook"), lim = S.plan ? S.plan.cuentas : 1, ms = S.marcas || [];
   const ig = cs.filter((x) => x.red === "instagram"), yt = cs.filter((x) => x.red === "youtube"), tt = cs.filter((x) => x.red === "tiktok");
   const e = conEst && conEst.red === "instagram" ? conEst : null, activo = e && !["listo", "error", "cerrada"].includes(e.fase);
-  c.innerHTML = `<h1>Instagram, YouTube y TikTok</h1><p class="sub"><b>La IA de EnClips te ayuda a conectar tus cuentas desde cero.</b> Vos solo iniciás sesión y tocás Permitir: la IA hace todo lo demás. Con eso EnClips publica tus videos y te muestra las métricas. Tu plan permite ${lim === 1 ? "1 cuenta por red" : lim + " cuentas"}.</p>
+  c.innerHTML = `<h1>Instagram, YouTube y TikTok</h1><p class="sub"><b>La IA de EnClips te ayuda a conectar tus cuentas desde cero.</b> Vos solo iniciás sesión y tocás Permitir: la IA hace todo lo demás. Con eso EnClips publica tus videos y te muestra las métricas. Tu plan permite ${lim === 1 ? "1 cuenta por red" : lim + " cuentas de cada red, una por marca"}.</p>
   <div class="tarjeta"><div class="cab"><div><h3>Instagram</h3><span class="sub" style="margin:0;font-size:13px">${ig.length ? "Conectado: " + ig.map((x) => "@" + esc(x.nombre)).join(", ") : "Usa tu Claude (con el conector gratis de Composio). Tarda unos minutos y es una sola vez."}</span></div><span class="pill ${ig.length ? "ok" : "av"}">${ig.length ? "Conectado" : "Falta conectar"}</span></div>
     ${chatIA(e)}
     <div class="fila" style="margin-top:14px">${activo ? `<button class="s" data-concancel="1">Cancelar</button>` : `<button class="b" data-auto="instagram">${e && e.fase === "error" ? "Probar de nuevo" : ig.length ? "Conectar otra cuenta" : "Conectar Instagram con la IA"}</button><button class="s chico" data-directo="instagram" title="Si ya agregaste Composio en tu Claude">Ya tengo Composio en mi Claude</button><button class="s chico" data-pasos="1">Ver paso a paso</button>${e && e.fase === "error" ? `<button class="s chico" id="con-solucionar">Solucionar error</button>` : ""}`}</div></div>
@@ -907,17 +915,20 @@ function vPublicarRed(c, red) {
   const listos = S.trabajos.filter((t) => t.final);
   if (!pubSel && listos[0]) pubSel = listos[0].final;
   const pubs = S.publicaciones || [];
+  // con varias marcas, solo quedan marcadas las cuentas de la marca de ESE video (nunca el video de un cliente en la cuenta de otro)
+  const msP = S.marcas || [], tv = S.trabajos.find((t) => t.final === pubSel || (t.vers || []).some((v) => (v.archivo || v.ruta || v.final || v) === pubSel)), mv = tv ? tv.marcaId || "principal" : null;
+  const cuentaVa = (x) => msP.length < 2 || (mv !== null && (x.marcaId || "principal") === mv);
   c.innerHTML = `<h1>${tituloP}</h1><p class="sub">${todo ? (PUB_HORIZ ? "Video horizontal: sale en YouTube. " : "Video vertical: sale como Reel en Instagram, en TikTok y como Short en YouTube. ") + "Escribis el titulo y la descripcion una sola vez y marcas donde sale. " : ""}Elegi el video, las cuentas y cuando sale. Si programas, EnClips publica solo mientras la app este abierta.</p>
   <div class="tarjeta"><h3>1. Video</h3><div class="fila" style="margin-top:10px"><select id="p-video" style="min-width:320px">${listos.map((t) => `<option value="${esc(t.final)}" ${t.final === pubSel ? "selected" : ""}>${esc(t.final.split(/[\\/]/).pop())}</option>`).join("")}${pubSel && !listos.some((t) => t.final === pubSel) ? `<option value="${esc(pubSel)}" selected>${esc(pubSel.split(/[\\/]/).pop())}</option>` : ""}</select><button class="s" id="p-otro">Elegir otro archivo</button></div></div>
   <div class="tarjeta"><h3>2. Texto</h3><div class="fila" style="margin-top:10px;flex-direction:column;align-items:stretch"><div class="fila" style="justify-content:space-between;align-items:center"><span class="sub" id="p-sug-est" style="margin:0;font-size:13px"></span><button class="s chico" id="p-sug">Sugerir otro</button></div><label>Titulo<input id="p-tit" placeholder="Titulo del video"></label><label>Descripcion<textarea id="p-desc" rows="3" placeholder="Descripcion y hashtags"></textarea></label></div></div>
-  <div class="tarjeta"><h3>3. Donde</h3><div class="fila" style="margin-top:10px">${S.cuentas.map((x) => `<label class="chk"><input type="checkbox" data-c="${x.id}" checked>${x.red === "instagram" ? "Instagram" : x.red === "tiktok" ? "TikTok" : "YouTube"} &middot; ${esc(x.nombre)}</label>`).join("")}</div>
+  <div class="tarjeta"><h3>3. Donde</h3><div class="fila" style="margin-top:10px">${S.cuentas.map((x) => `<label class="chk"><input type="checkbox" data-c="${x.id}" ${cuentaVa(x) ? "checked" : ""}>${x.red === "instagram" ? "Instagram" : x.red === "tiktok" ? "TikTok" : "YouTube"} &middot; ${esc(x.nombre)}${msP.length > 1 ? ` <span class="sub" style="margin:0;font-size:12px">(${esc((msP.find((m) => m.id === (x.marcaId || "principal")) || { nombre: "sin marca" }).nombre)})</span>` : ""}</label>`).join("")}</div>
     ${tk ? `<div class="fila" style="margin-top:12px"><label>Quien lo ve en TikTok<select id="p-ttpriv"><option value="PUBLIC_TO_EVERYONE">Todos</option><option value="FOLLOWER_OF_CREATOR">Mis seguidores</option><option value="SELF_ONLY">Solo yo</option></select></label></div><p class="sub" style="margin:8px 0 0;font-size:13px">Mientras TikTok termina de aprobar EnClips, los videos salen como "Solo yo" y tu cuenta tiene que estar en privado. Despues los pasas a Todos desde TikTok.</p>` : ""}
     ${ig ? `<div class="fila" style="margin-top:12px"><label>Como sale<select id="p-prueba"><option value="">Reel normal (lo ven tus seguidores)</option><option value="manual">Trial Reel: solo a no seguidores, vos decidis si lo compartis</option><option value="auto">Trial Reel: se comparte solo con tus seguidores si le va bien</option></select></label></div><p class="sub" style="margin:8px 0 0;font-size:13px">Trial Reel = prueba: Instagram lo muestra primero a gente que no te sigue. Solo cuentas profesionales con la funcion habilitada.</p>` : ""}
     ${S.cuentas.some((x) => x.red === "youtube") ? `<div class="fila" style="margin-top:12px"><label>Privacidad en YouTube<select id="p-priv"><option value="public">Publico</option><option value="unlisted">No listado</option><option value="private">Privado</option></select></label></div>` : ""}</div>
   <div class="tarjeta"><h3>4. Cuando</h3><div class="fila" style="margin-top:10px"><label class="chk"><input type="radio" name="cuando" value="ahora" checked>Ahora</label><label class="chk"><input type="radio" name="cuando" value="luego">Programar</label><input type="datetime-local" id="p-fecha" disabled></div></div>
   <div class="fila" style="margin-bottom:24px"><button class="b" id="p-ok">Publicar</button></div>
   <div id="p-cal"></div><h2 style="margin:10px 0 12px">Cola y publicados</h2>${pubs.length ? pubs.filter((p) => (p.cuentas || []).some((cid) => S.cuentas.some((x) => x.id === cid))).slice(0, 15).map((p) => `<div class="tarjeta"><div class="cab"><div><h3>${esc(p.titulo || p.nombre)}</h3><span class="sub" style="margin:0;font-size:13px">${p.cuando ? "Sale: " + new Date(p.cuando).toLocaleString() : "Inmediato"} &middot; ${esc(p.mensaje || "")}</span></div><span class="pill ${p.estado === "listo" ? "ok" : p.estado === "error" ? "mal" : "av"}">${{ programado: "Programado", publicando: "Publicando", listo: "Publicado", error: "Con error" }[p.estado]}</span></div>${Object.entries(p.resultados || {}).map(([cid, r]) => `<div class="sub" style="margin:8px 0 0;font-size:13px">${esc((S.cuentas.find((x) => x.id === cid) || { nombre: cid }).nombre)}: ${r.ok ? `<a href="#" data-l="${esc(r.url || "")}">${esc(r.url || "publicado")}</a>` : esc(r.error)}</div>`).join("")}${p.estado === "error" ? `<div style="margin-top:10px"><button class="s chico" data-reint="${p.id}">Reintentar</button></div>` : ""}</div>`).join("") : `<div class="tarjeta sub">Todavia no publicaste nada.</div>`}`;
-  $("#p-video").onchange = (e) => (pubSel = e.target.value);
+  $("#p-video").onchange = (e) => { pubSel = e.target.value; if (msP.length > 1) vPublicar(c, red); };
   const sugerir = (fresco) => { const f = $("#p-video") && $("#p-video").value; if (!f) return; const est = $("#p-sug-est"); est.innerHTML = '<span class="spin"></span>EnClips esta escribiendo el titulo y la descripcion...';
     api.sugerirTexto(f, !!fresco).then((r) => { if ($("#p-video").value !== f) return; if (fresco || !$("#p-tit").value.trim()) $("#p-tit").value = r.titulo; if (fresco || !$("#p-desc").value.trim()) $("#p-desc").value = r.descripcion; est.textContent = "Recomendado por EnClips. Podes cambiarlo."; }).catch((e) => { est.textContent = e.message; }); };
   $("#p-sug").onclick = () => sugerir(true); setTimeout(() => sugerir(false), 0);

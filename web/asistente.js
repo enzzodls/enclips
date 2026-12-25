@@ -12,7 +12,7 @@ async function abrirAsistente(id, ids) {
   if (!id) return;
   if (!claudeOk() && !confirm("EnClips todavia no esta conectado a tu cuenta de IA y sin eso no puede editar. Seguir igual?")) return;
   const t = S.trabajos.find((x) => x.id === id);
-  AS = { id, paso: 1, d: null, quitar: null, resp: {}, multi: {}, otra: {}, frase: "", libre: "", idea: "", refNota: "", estilo: "auto", salida: op.salida || "9:16", marcaId: (t && t.marcaId) || op.marcaId || "principal", musica: "no", modo: "estilo", tipo: "simple", estilo18: "", pedido: false, ids: ids && ids.length ? ids : [id] };
+  AS = { id, paso: 1, d: null, quitar: null, resp: {}, multi: {}, otra: {}, frase: "", libre: "", idea: "", refNota: "", estilo: "auto", salida: op.salida || "9:16", marcaId: [t && t.marcaId, op.marcaId].find((x) => x && (S.marcas || []).some((m) => m.id === x)) || "principal", musica: "no", modo: "estilo", tipo: "simple", estilo18: "", pedido: false, ids: ids && ids.length ? ids : [id] };
   let caja = document.getElementById("asis"); if (!caja) { caja = document.createElement("div"); caja.id = "asis"; document.body.appendChild(caja); }
   document.body.classList.add("con-asis");
   await datosAs(); pintarAs(); vigilarAs();
